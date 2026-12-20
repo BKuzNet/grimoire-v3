@@ -2,6 +2,7 @@ import { fold } from './db'
 import { TAGS, esc } from './constants'
 import { eqGroupOf } from './equipmentUtils'
 import { preserveScroll } from './uiHelpers'
+import { animateFavBadge, animateStarBurst } from './motion'
 import type { FavoriteList } from './state'
 import type { ReaderContext } from './readerContext'
 
@@ -128,10 +129,11 @@ export function renderFavorites(ctx: ReaderContext): void {
   ctx.grids.favorites({ items, filtered: !!list.items.length, removed })
 }
 
-export function toggleStar(ctx: ReaderContext, key: string): void {
+export function toggleStar(ctx: ReaderContext, key: string, sourceBtn: HTMLElement | null = null): void {
   const { $, state } = ctx
   const list = ctx.activeList()
   const idx = list.items.indexOf(key)
+  const added = idx < 0
   if (idx >= 0) {
     const label = ctx.itemTitle(key, list)
     const wasPinned = (list.pinned || []).includes(key)
@@ -146,6 +148,8 @@ export function toggleStar(ctx: ReaderContext, key: string): void {
   }
   ctx.save()
   updateNavFavBadge(ctx)
+  animateStarBurst(sourceBtn, added)
+  animateFavBadge($('navFavBadge'))
   for (const b of document.querySelectorAll(`[data-star-key="${CSS.escape(key)}"]`)) {
     const on = list.items.includes(key)
     b.setAttribute('aria-pressed', String(on))

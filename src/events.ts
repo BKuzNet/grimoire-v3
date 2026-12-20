@@ -1,6 +1,15 @@
 import { moveVisible } from './order'
 import { makeList } from './state'
 import { preserveScroll } from './uiHelpers'
+import {
+  animateDiceResult,
+  animateMarkerResetWave,
+  animateTabEnter,
+  animateWildRoulette,
+  captureFlipPositions,
+  playFlipAnimation,
+  triggerClass
+} from './motion'
 import type { ReaderContext } from './readerContext'
 
 function bindHeaderEvents(ctx: ReaderContext): void {
@@ -30,6 +39,13 @@ function bindHeaderEvents(ctx: ReaderContext): void {
     ctx.state.keepAwake = (e.target as HTMLInputElement).checked
     ctx.save()
     void ctx.syncWakeLock()
+  }
+  if ($('optReduceMotion')) {
+    $('optReduceMotion').onchange = (e: Event) => {
+      ctx.state.reduceMotion = (e.target as HTMLInputElement).checked
+      ctx.save()
+      ctx.applyAppearance()
+    }
   }
   $('browsePathsBtn').onclick = () => ctx.openBrowse('paths')
   $('browseTraditionsBtn').onclick = () => ctx.openBrowse('traditions')
@@ -237,20 +253,24 @@ function bindDocumentClicks(ctx: ReaderContext): void {
       const out = $('boonRollOut')
       out.hidden = false
       if (!n) {
-        out.innerHTML = `<strong>Итог: ${d20}</strong> (к20: ${d20}${d20 === 20 ? ' · 20!' : d20 === 1 ? ' · 1!' : ''})`
+        out.innerHTML = `<strong>Итог: <span class="roll-num">${d20}</span></strong> (к20: ${d20}${d20 === 20 ? ' · 20!' : d20 === 1 ? ' · 1!' : ''})`
+        animateDiceResult(out.querySelector('.roll-num'), out, d20, { sides: 20, count: 1, isCrit: d20 === 20, isFumble: d20 === 1 })
       } else {
         const d6s = Array.from({ length: n }, () => Math.floor(Math.random() * 6) + 1)
         const best = Math.max(...d6s)
         const total = net > 0 ? d20 + best : d20 - best
-        out.innerHTML = `<strong>Итог: ${total}</strong> (к20: ${d20} ${net > 0 ? '+' : '−'} ${best} из [${d6s.join(', ')}])`
+        out.innerHTML = `<strong>Итог: <span class="roll-num">${total}</span></strong> (к20: ${d20} ${net > 0 ? '+' : '−'} ${best} из [${d6s.join(', ')}])`
+        animateDiceResult(out.querySelector('.roll-num'), out, total, { sides: 20, count: 1, isCrit: d20 === 20, isFumble: d20 === 1 })
       }
       return
     }
 
-    // Pin & Reorder in Favorites
+    // Pin & Reorder in Favorites (with smooth FLIP animation)
     const pinBtn = target.closest<HTMLElement>('[data-pin-key]')
     if (pinBtn) {
       preserveScroll(() => {
+        const favGrid = $('favGrid')
+        const before = captureFlipPositions(favGrid)
         const list = ctx.activeList()
         const k = pinBtn.dataset.pinKey || ''
         list.pinned = list.pinned || []
@@ -258,18 +278,22 @@ function bindDocumentClicks(ctx: ReaderContext): void {
         else list.pinned.unshift(k)
         ctx.save()
         ctx.renderFavorites()
+        playFlipAnimation(favGrid, before)
       })
       return
     }
     const moveBtn = target.closest<HTMLElement>('[data-move-fav]')
     if (moveBtn) {
       preserveScroll(() => {
+        const favGrid = $('favGrid')
+        const before = captureFlipPositions(favGrid)
         const list = ctx.activeList()
         const k = moveBtn.dataset.moveFav || ''
         const dir = Number(moveBtn.dataset.dir)
         if (moveVisible(list.items, ctx.visibleFavorites, list.pinned || [], k, dir)) {
           ctx.save()
           ctx.renderFavorites()
+          playFlipAnimation(favGrid, before)
         }
       })
       return
@@ -277,19 +301,20 @@ function bindDocumentClicks(ctx: ReaderContext): void {
 
     const starBtn = target.closest<HTMLElement>('[data-star-key]')
     if (starBtn) {
-      ctx.toggleStar(starBtn.dataset.starKey || '')
+      ctx.toggleStar(starBtn.dataset.starKey || '', starBtn)
       return
     }
 
     const openBtn = target.closest<HTMLElement>('[data-open-kind]')
     if (openBtn) {
-      void ctx.openDetail(openBtn.dataset.openKind || '', openBtn.dataset.openId || '')
+      const sourceEl = openBtn.closest<HTMLElement>('article') || openBtn
+      void ctx.openDetail(openBtn.dataset.openKind || '', openBtn.dataset.openId || '', { sourceEl })
       return
     }
 
     const lbBtn = target.closest<HTMLElement>('[data-lightbox-img]')
     if (lbBtn) {
-      ctx.openArtLightbox(lbBtn.dataset.lightboxTitle || '', lbBtn.dataset.lightboxImg || '', lbBtn.dataset.lightboxNote || '')
+      ctx.openArtLightbox(lbBtn.dataset.lightboxTitle || '', lbBtn.dataset.lightboxImg || '', lbBtn.dataset.lightboxNote || '', '', lbBtn)
       return
     }
 
@@ -477,9 +502,12 @@ function bindDocumentClicks(ctx: ReaderContext): void {
     // Reference subtabs & combat jumps
     const rt = target.closest<HTMLElement>('[data-ref-tab]')
     if (rt) {
-      ctx.state.refTab = rt.dataset.refTab as any
+      const next = rt.dataset.refTab as any
+      const changed = ctx.state.refTab !== next
+      ctx.state.refTab = next
       ctx.save()
       ctx.renderReference()
+      if (changed) animateTabEnter($('ref-' + next))
       return
     }
     const dg = target.closest<HTMLElement>('[data-deity-group]')
@@ -522,7 +550,9 @@ function bindDocumentClicks(ctx: ReaderContext): void {
       }
       const box = $('wildRollBox')
       box.hidden = false
-      box.innerHTML = `<strong>Выпало ${roll} на к20:</strong> ${ctx.richText(row.text)}`
+      box.innerHTML = `<strong>Выпало <span class="roll-num">${roll}</span> на к20:</strong> ${ctx.richText(row.text)}`
+      triggerClass(box, 'motion-tab-enter', 220)
+      animateWildRoulette(roll)
       return
     }
 
@@ -717,7 +747,7 @@ function bindDetailEvents(ctx: ReaderContext): void {
   const { $, native } = ctx
   $('detailBackBtn').onclick = () => {
     const prev = ctx.dialogStack.pop()
-    if (prev) void ctx.openDetail(prev.kind, prev.id, { pushHistory: false, scrollTop: prev.scrollTop })
+    if (prev) void ctx.openDetail(prev.kind, prev.id, { pushHistory: false, scrollTop: prev.scrollTop, slideDir: 'back' })
   }
   $('shareCard').hidden = !(native || navigator.share)
   $('shareCard').onclick = async () => {
@@ -809,6 +839,7 @@ function bindFavoritesEvents(ctx: ReaderContext): void {
     ctx.activeList().used = {}
     ctx.save()
     preserveScroll(() => ctx.renderFavorites())
+    animateMarkerResetWave($('favGrid'))
   }
   $('favAddCustomBtn').onclick = () => ctx.openCustomDialog('')
   $('favNewListBtn').onclick = () => {

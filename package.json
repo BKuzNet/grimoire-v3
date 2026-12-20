@@ -1,12 +1,12 @@
 {
-  "name":"grimoire-v3","private":true,"version":"3.2.0","type":"module",
+  "name":"grimoire-v3","private":true,"version":"3.3.0","type":"module",
   "scripts":{
     "pack":"node tools/pack.mjs",
     "build":"node tools/build.mjs",
     "build:store":"node tools/pack.mjs --demo && vite build && node tools/sw.mjs dist",
     "dev":"vite",
     "check":"tsc --noEmit",
-    "test":"node tests/sql.mjs && node tests/profiles.mjs && node tests/parity.cjs && node tests/migration.cjs && node tests/bridge.cjs && node tests/supplements.cjs && node tests/audit303.cjs && node tests/audit304.cjs && node tests/trapsMonsters.cjs",
+    "test":"node tests/sql.mjs && node tests/profiles.mjs && node tests/parity.cjs && node tests/migration.cjs && node tests/bridge.cjs && node tests/supplements.cjs && node tests/audit303.cjs && node tests/audit304.cjs && node tests/trapsMonsters.cjs && node tests/motion.cjs",
     "native":"npm run build:store && cap sync"
   },
   "dependencies":{

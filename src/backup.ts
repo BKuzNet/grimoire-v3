@@ -147,7 +147,7 @@ export function initBackupAndBridge(ctx: ReaderContext): {
     if ($('detailDialog').open) {
       if (ctx.dialogStack.length) {
         const prev = ctx.dialogStack.pop()!
-        void ctx.openDetail(prev.kind, prev.id, { pushHistory: false, scrollTop: prev.scrollTop })
+        void ctx.openDetail(prev.kind, prev.id, { pushHistory: false, scrollTop: prev.scrollTop, slideDir: 'back' })
         return true
       }
       $('detailDialog').close()

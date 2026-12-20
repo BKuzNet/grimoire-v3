@@ -25,6 +25,7 @@ export interface GrimoireState {
   theme: 'light' | 'dark'
   largeText: boolean
   keepAwake: boolean
+  reduceMotion: boolean
   tab: 'catalog' | 'equipment' | 'reference' | 'favorites'
   refTab: 'conditions' | 'deities' | 'traps' | 'monsters' | 'combat' | 'map'
   lists: FavoriteList[]
@@ -100,6 +101,7 @@ export function defaultState(uiLang = 'ru'): GrimoireState {
     theme: 'light',
     largeText: false,
     keepAwake: false,
+    reduceMotion: false,
     tab: 'catalog',
     refTab: 'conditions',
     lists: [makeList('main', uiLang === 'en' ? 'Main' : 'Основное')],
@@ -196,6 +198,7 @@ export function cleanState(raw: any, uiLang = 'ru'): GrimoireState {
   d.theme = raw.theme === 'dark' ? 'dark' : 'light'
   d.largeText = !!raw.largeText
   d.keepAwake = !!raw.keepAwake
+  d.reduceMotion = !!raw.reduceMotion
   d.tab = (['catalog', 'equipment', 'reference', 'favorites'] as const).includes(raw.tab) ? raw.tab : 'catalog'
   d.refTab = (['conditions', 'deities', 'traps', 'monsters', 'combat', 'map'] as const).includes(raw.refTab) ? raw.refTab : 'conditions'
   if (Array.isArray(raw.lists) && raw.lists.length) {

@@ -607,6 +607,126 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
  .form-grid,.tag-edit-grid{grid-template-columns:1fr}
  .facts{gap:0 12px}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+body.reduce-motion *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+
+/* ==================== MOTION SYSTEM (v3.3: Quiet Utility + 5 Signature Moments) ==================== */
+button:active:not(:disabled){transform:scale(.97)}
+.card,.cond-card,.deity-card,.monster-card{transition:border-color .14s,transform .16s cubic-bezier(.22,1,.36,1),box-shadow .16s}
+.card:active,.cond-card:active,.deity-card:active,.monster-card:active{transform:scale(.985)}
+.bottom-nav button{transition:background-color .16s ease,color .16s ease,transform .12s ease}
+.subtabs button{transition:background-color .16s ease,color .16s ease,box-shadow .16s ease,transform .12s ease}
+.marker-dot{transition:background-color .16s ease,color .16s ease,transform .18s cubic-bezier(.34,1.56,.64,1)}
+.marker-dot[aria-pressed=true]{animation:markerStamp .22s cubic-bezier(.34,1.56,.64,1)}
+.marker-dot.marker-wave{animation:markerWave .34s cubic-bezier(.22,1,.36,1)}
+
+@keyframes tabEnter{from{opacity:0;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
+.motion-tab-enter{animation:tabEnter .17s cubic-bezier(.22,1,.36,1)}
+
+@keyframes dialogPop{from{opacity:0;transform:translate3d(0,10px,0) scale(.97)}to{opacity:1;transform:none}}
+@keyframes sheetSlideUp{from{opacity:0;transform:translate3d(0,28px,0)}to{opacity:1;transform:none}}
+@keyframes backdropFade{from{opacity:0}to{opacity:1}}
+dialog[open]{animation:dialogPop .18s cubic-bezier(.22,1,.36,1)}
+dialog.sheet[open]{animation:sheetSlideUp .21s cubic-bezier(.22,1,.36,1)}
+dialog[open]::backdrop{animation:backdropFade .18s ease}
+@media(max-width:680px){dialog:not(#artLightbox)[open]{animation:sheetSlideUp .21s cubic-bezier(.22,1,.36,1)}}
+
+@keyframes slideInRight{from{opacity:0;transform:translate3d(18px,0,0)}to{opacity:1;transform:none}}
+@keyframes slideInLeft{from{opacity:0;transform:translate3d(-18px,0,0)}to{opacity:1;transform:none}}
+.motion-slide-in{animation:slideInRight .18s cubic-bezier(.22,1,.36,1)}
+.motion-slide-back{animation:slideInLeft .18s cubic-bezier(.22,1,.36,1)}
+
+@keyframes dockRise{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+.compare-dock:not([hidden]){animation:dockRise .2s cubic-bezier(.22,1,.36,1)}
+#compareDialog[open] .compare-col:first-child{animation:slideInLeft .22s cubic-bezier(.22,1,.36,1)}
+#compareDialog[open] .compare-col:last-child{animation:slideInRight .22s cubic-bezier(.22,1,.36,1)}
+
+/* Signature 1: Deity Tarot 3D Lift & Flip + Glint */
+.tarot-flip-stage{
+ position:fixed;inset:0;z-index:9999;pointer-events:none;perspective:1100px;
+ opacity:1;transition:opacity .17s ease;
+}
+.tarot-flip-stage.is-fading{opacity:0}
+.tarot-flip-card{
+ position:fixed;transform-style:preserve-3d;will-change:transform;
+ transition:transform .34s cubic-bezier(.22,1,.36,1);
+ border-radius:14px;box-shadow:0 22px 48px #080d1466;
+}
+.tarot-face{
+ position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+ border-radius:14px;overflow:hidden;border:2px solid var(--brass);
+}
+.tarot-front{background:#0e141c}
+.tarot-front img{width:100%;height:100%;object-fit:cover;display:block}
+.tarot-glint{
+ position:absolute;inset:-40% -60%;pointer-events:none;
+ background:linear-gradient(115deg,transparent 35%,#f7dc9b88 50%,transparent 65%);
+ transform:translateX(-70%);transition:transform .32s ease;
+}
+.tarot-flip-stage.is-flipping .tarot-glint{transform:translateX(70%)}
+.tarot-back{
+ transform:rotateY(180deg);
+ background:radial-gradient(circle at 50% 42%,#243142 0%,#101722 100%);
+ color:var(--brass);display:flex;align-items:center;justify-content:center;
+}
+.tarot-back svg{width:54%;height:54%;opacity:.9}
+.detail-art-btn.is-tarot{position:relative;overflow:hidden}
+.detail-art-btn.is-tarot::after{
+ content:'';position:absolute;inset:-30% -70%;pointer-events:none;
+ background:linear-gradient(115deg,transparent 38%,#f7dc9b66 50%,transparent 62%);
+ animation:tarotSheen .6s .14s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes tarotSheen{from{transform:translateX(-65%)}to{transform:translateX(65%)}}
+
+/* Signature 2: Monster Lightbox 180-deg Tabletop Flip */
+#artLightboxImg{transition:transform .34s cubic-bezier(.22,1,.36,1)}
+#artLightboxImg.is-flipped-180{transform:rotate(180deg)}
+#artLightboxRotate[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+
+/* Signature 3: Condition SVG Stroke Draw + Trap Lethality Border Pulse */
+@keyframes condDraw{to{stroke-dashoffset:0}}
+.cond-stroke-draw{animation:condDraw .42s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes chipPop{from{opacity:0;transform:translate3d(0,5px,0) scale(.94)}to{opacity:1;transform:none}}
+.cond-chip-in{animation:chipPop .2s cubic-bezier(.22,1,.36,1) both}
+@keyframes trapPulseLow{0%{box-shadow:0 0 0 0 #2d7a4a88}50%{box-shadow:0 0 0 5px #2d7a4a55}100%{box-shadow:0 20px 60px #00000044}}
+@keyframes trapPulseMed{0%{box-shadow:0 0 0 0 #b87a1a88}50%{box-shadow:0 0 0 5px #b87a1a66}100%{box-shadow:0 20px 60px #00000044}}
+@keyframes trapPulseHigh{0%{box-shadow:0 0 0 0 #c4512599}50%{box-shadow:0 0 0 6px #c4512577}100%{box-shadow:0 20px 60px #00000044}}
+@keyframes trapPulseDeadly{0%{box-shadow:0 0 0 0 #c73e3eaa}45%{box-shadow:0 0 0 8px #c73e3e88}100%{box-shadow:0 20px 60px #00000044}}
+#detailDialog.trap-pulse-low{animation:dialogPop .18s cubic-bezier(.22,1,.36,1),trapPulseLow .48s ease}
+#detailDialog.trap-pulse-medium{animation:dialogPop .18s cubic-bezier(.22,1,.36,1),trapPulseMed .48s ease}
+#detailDialog.trap-pulse-high{animation:dialogPop .18s cubic-bezier(.22,1,.36,1),trapPulseHigh .5s ease}
+#detailDialog.trap-pulse-deadly{animation:dialogPop .18s cubic-bezier(.22,1,.36,1),trapPulseDeadly .52s ease}
+
+/* Signature 4: Live Dice Pop, Crit Glow, Fumble Shake & Wild Magic Roulette */
+@keyframes rollPop{0%{transform:scale(.76)}55%{transform:scale(1.24)}100%{transform:scale(1)}}
+.roll-num{display:inline-block;font-variant-numeric:tabular-nums}
+.roll-num-pop{animation:rollPop .26s cubic-bezier(.34,1.56,.64,1)}
+@keyframes critGlow{0%{box-shadow:0 0 0 0 #d4a44d99}50%{box-shadow:0 0 0 6px #d4a44d44}100%{box-shadow:none}}
+.is-roll-crit{animation:critGlow .5s ease}
+@keyframes fumbleShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.is-roll-fumble{animation:fumbleShake .36s ease;border-color:var(--reaction)!important}
+.wild-row{transition:background-color .12s ease}
+.wild-row.is-roulette{background:var(--soft)}
+
+/* Signature 5: Star Burst, Badge Pop & Ink Markers */
+@keyframes starPopOn{0%{transform:scale(.7)}55%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes starPopOff{0%{transform:scale(1.12)}50%{transform:scale(.82)}100%{transform:scale(1)}}
+.star-pop-on{animation:starPopOn .28s cubic-bezier(.34,1.56,.64,1)}
+.star-pop-off{animation:starPopOff .22s ease}
+.star-burst{position:fixed;z-index:9999;pointer-events:none;width:0;height:0}
+.star-ray{
+ position:absolute;left:-1.5px;top:-1.5px;width:3px;height:10px;border-radius:2px;
+ background:var(--brass);transform-origin:50% 100%;
+ animation:starRay .42s cubic-bezier(.22,1,.36,1) forwards;
+}
+@keyframes starRay{
+ 0%{opacity:1;transform:rotate(var(--ang)) translateY(-6px) scaleY(.4)}
+ 60%{opacity:1;transform:rotate(var(--ang)) translateY(-20px) scaleY(1)}
+ 100%{opacity:0;transform:rotate(var(--ang)) translateY(-28px) scaleY(.2)}
+}
+@keyframes badgePop{0%{transform:scale(.72)}55%{transform:scale(1.28)}100%{transform:scale(1)}}
+.badge-pop{animation:badgePop .28s cubic-bezier(.34,1.56,.64,1)}
+@keyframes markerStamp{0%{transform:scale(.72)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes markerWave{0%{transform:scale(1)}45%{transform:scale(1.22);background:var(--accent-soft)}100%{transform:scale(1)}}
 @media(prefers-reduced-transparency:reduce){.mast,.bottom-nav{background:var(--panel);backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media print{.mast-actions,.bottom-nav,.search-bar,.quick-row,.usage-row,.chip-strip,.toolbar-actions,.star-btn,.detail-actions{display:none!important}body{padding-bottom:0}}

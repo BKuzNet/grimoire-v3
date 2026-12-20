@@ -331,6 +331,7 @@ function ArtLightbox() {
  <div className="dialog-head">
   <p className="dialog-head-title" id="artLightboxTitle"></p>
   <div className="dialog-head-actions">
+   <button type="button" className="btn-icon" id="artLightboxRotate" aria-label="Повернуть к игрокам (180°)" title="Повернуть к игрокам (180°)" aria-pressed="false">↻</button>
    <button type="button" className="btn-icon" id="artLightboxStar" aria-label="В избранное" aria-pressed="false" hidden>☆</button>
    <button type="button" className="btn-icon" data-close="artLightbox" aria-label="Закрыть иллюстрацию">×</button>
   </div>
@@ -505,13 +506,14 @@ function InfoDialog({packages}:{packages:React.ReactNode}) {
  <div className="dialog-content form-stack">
   <div>
    <div className="eyebrow">Офлайн-справочник игрока</div>
-   <h2 style={{"marginBottom": "6px"}}>Гримуар 3.2.0</h2>
+   <h2 style={{"marginBottom": "6px"}}>Гримуар 3.3.0</h2>
    <p id="aboutCoverage" className="tiny muted" style={{"margin": "0"}}></p>
   </div>
   {packages}
   <div className="form-stack" style={{"padding": "12px", "border": "1px solid var(--line)", "borderRadius": "12px", "background": "var(--bg)"}}>
    <label className="check-row"><input type="checkbox" id="optLargeText"/>Крупнее шрифт описаний</label>
    <label className="check-row"><input type="checkbox" id="optKeepAwake"/>Не гасить экран во время игры</label>
+   <label className="check-row"><input type="checkbox" id="optReduceMotion"/>Уменьшить анимации</label>
    <button type="button" id="optThemeToggle">Переключить тему оформления</button>
   </div>
   <div className="form-stack" style={{"padding": "12px", "border": "1px solid var(--line)", "borderRadius": "12px", "background": "var(--bg)"}}>

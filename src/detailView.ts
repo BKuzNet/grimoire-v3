@@ -1,4 +1,5 @@
 import { TRAP_LETHALITY_LABEL, esc, groupOf } from './constants'
+import { animateConditionHero, animateDeityFlip, animateDetailSlide, animateLightboxFlyIn, animateTrapPulse } from './motion'
 import type { ReaderContext } from './readerContext'
 
 export function noteSectionHTML(ctx: ReaderContext, itemKey: string): string {
@@ -15,7 +16,7 @@ export async function openDetail(
   ctx: ReaderContext,
   kind: string,
   id: string,
-  { pushHistory = true, scrollTop = 0 }: { pushHistory?: boolean; scrollTop?: number } = {}
+  { pushHistory = true, scrollTop = 0, sourceEl = null, slideDir }: { pushHistory?: boolean; scrollTop?: number; sourceEl?: HTMLElement | null; slideDir?: 'in' | 'back' } = {}
 ): Promise<void> {
   const { $, data, state, reader } = ctx
   const serial = ++ctx.requestSerial
@@ -36,7 +37,7 @@ export async function openDetail(
     const m = ctx.monsterById.get(id)
     if (!m) return
     ctx.recordRecent('monster', id)
-    openArtLightbox(ctx, m.name, ctx.assetUrl(m.img), `${m.source || reader.info.name}${m.page ? ' · с. ' + m.page : ''}`, `monster:${id}`)
+    openArtLightbox(ctx, m.name, ctx.assetUrl(m.img), `${m.source || reader.info.name}${m.page ? ' · с. ' + m.page : ''}`, `monster:${id}`, sourceEl)
     return
   }
   if (kind === 'wild') {
@@ -48,9 +49,10 @@ export async function openDetail(
     setTimeout(() => $('wild-magic')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 40)
     return
   }
-  if (pushHistory && $('detailDialog').open && ctx.currentDetail) {
+  const wasOpen = $('detailDialog').open
+  if (pushHistory && wasOpen && ctx.currentDetail) {
     ctx.dialogStack.push({ ...ctx.currentDetail, scrollTop: $('detailDialog').scrollTop })
-  } else if (!$('detailDialog').open) {
+  } else if (!wasOpen) {
     ctx.dialogStack = []
   }
   ctx.currentDetail = { kind, id }
@@ -152,7 +154,7 @@ export async function openDetail(
        <img src="${ctx.assetUrl(c.img)}" alt="${esc(c.name)}">
       </button>
       <div>
-       <div class="eyebrow" style="display:flex;align-items:center;gap:6px"><svg class="inline-cond-ico" style="width:18px;height:18px" viewBox="0 0 64 64" aria-hidden="true">${c.svg}</svg>Состояние</div>
+       <div class="eyebrow" style="display:flex;align-items:center;gap:6px"><svg class="inline-cond-ico cond-hero-ico" style="width:18px;height:18px" viewBox="0 0 64 64" aria-hidden="true">${c.svg}</svg>Состояние</div>
        <h2 id="detailTitle">${esc(c.name)}</h2>
        <div class="cond-chips" style="margin-bottom:10px">${c.chips.map((ch: string) => `<span class="cond-chip">${esc(ch)}</span>`).join('')}</div>
        ${multiListBtn ? `<div class="detail-actions" style="margin:6px 0">${multiListBtn}</div>` : ''}
@@ -246,12 +248,23 @@ export async function openDetail(
 
   $('detailCrumb').textContent = crumb
   $('detailBody').innerHTML = html
+  if (!wasOpen && kind === 'deity' && sourceEl) {
+    const d = ctx.deityById.get(id)
+    if (d) animateDeityFlip(sourceEl, ctx.assetUrl(d.img))
+  }
   if (!$('detailDialog').open) $('detailDialog').showModal()
   $('detailDialog').scrollTop = scrollTop
+  if (slideDir) animateDetailSlide($('detailBody'), slideDir)
+  else if (wasOpen && pushHistory) animateDetailSlide($('detailBody'), 'in')
+  if (kind === 'cond') animateConditionHero($('detailBody'))
+  if (kind === 'trap') {
+    const t = ctx.trapById.get(id)
+    if (t) animateTrapPulse($('detailDialog'), t.lethality)
+  }
   ctx.updateCompareUI()
 }
 
-export function openArtLightbox(ctx: ReaderContext, title: string, src: string, note = '', starKey = ''): void {
+export function openArtLightbox(ctx: ReaderContext, title: string, src: string, note = '', starKey = '', sourceEl: HTMLElement | null = null): void {
   const { $ } = ctx
   $('artLightboxTitle').textContent = title
   $('artLightboxImg').src = src
@@ -274,4 +287,5 @@ export function openArtLightbox(ctx: ReaderContext, title: string, src: string, 
     }
   }
   $('artLightbox').showModal()
+  if (sourceEl) animateLightboxFlyIn(sourceEl, $('artLightboxImg'))
 }

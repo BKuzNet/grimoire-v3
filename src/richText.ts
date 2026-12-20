@@ -1,6 +1,7 @@
 import { esc } from './constants'
 import { rollDiceExpr } from './dice'
 import { expandReq } from './equipmentUtils'
+import { animateDiceResult } from './motion'
 
 interface TermSpec {
   id: string
@@ -41,11 +42,19 @@ export function showRollBar(barEl: HTMLElement | null, expr: string): void {
   const res = rollDiceExpr(expr)
   if (!res || !barEl) return
   barEl.hidden = false
-  barEl.innerHTML = `<div>Бросок: <strong>${res.total}</strong> <span class="tiny muted">(${esc(res.detail)})</span></div>
+  barEl.innerHTML = `<div>Бросок: <strong class="roll-num">${res.total}</strong> <span class="tiny muted">(${esc(res.detail)})</span></div>
    <div class="roll-bar-actions">
     <button type="button" data-roll-expr="${esc(expr)}">Ещё раз</button>
     <button type="button" data-hide-roll-bar="${barEl.id}" aria-label="Скрыть">×</button>
    </div>`
+  const m = expr.match(/^(\d*)[кКdD](\d+)/)
+  const count = m && m[1] ? Number(m[1]) : 1
+  const sides = m ? Number(m[2]) : 6
+  const isSingleD20 = count === 1 && sides === 20
+  const maxRaw = count * sides
+  const isCrit = isSingleD20 ? res.rolls[0] === 20 : res.rolls.reduce((a, b) => a + b, 0) === maxRaw && sides >= 6
+  const isFumble = isSingleD20 ? res.rolls[0] === 1 : false
+  animateDiceResult(barEl.querySelector<HTMLElement>('.roll-num'), barEl, res.total, { sides, count, isCrit, isFumble })
 }
 
 export function createRichTextEngine(

@@ -18,6 +18,7 @@ import { openArtLightbox, openDetail } from './detailView'
 import { openBrowse, openOmniSearch, renderBrowse, renderCompareDialog, renderOmniResults, updateCompareUI } from './modalsView'
 import { initBackupAndBridge } from './backup'
 import { bindEvents } from './events'
+import { animateTabEnter, bindLightboxGestures } from './motion'
 
 export function boot(reader: Reader): void {
   const { data: DATA, media: ASSETS, native } = reader
@@ -217,6 +218,7 @@ export function boot(reader: Reader): void {
     applyAppearance: () => {
       document.documentElement.dataset.theme = ctx.state.theme
       document.body.classList.toggle('large-text', !!ctx.state.largeText)
+      document.body.classList.toggle('reduce-motion', !!ctx.state.reduceMotion)
       $('themeBtn').textContent = ctx.state.theme === 'dark' ? '☀' : '☾'
       const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
       if (metaTheme) metaTheme.content = ctx.state.theme === 'dark' ? '#101722' : '#f3efe5'
@@ -225,16 +227,19 @@ export function boot(reader: Reader): void {
       }
       $('optLargeText').checked = !!ctx.state.largeText
       $('optKeepAwake').checked = !!ctx.state.keepAwake
+      if ($('optReduceMotion')) $('optReduceMotion').checked = !!ctx.state.reduceMotion
       void ctx.syncWakeLock()
     },
     switchTab: nextTab => {
-      if (ctx.state.tab !== nextTab) {
+      const changed = ctx.state.tab !== nextTab
+      if (changed) {
         ctx.tabScrolls[ctx.state.tab] = window.scrollY
         ctx.favRemovedInline.clear()
         ctx.state.tab = nextTab
         ctx.save()
       }
       ctx.renderCurrentTab()
+      if (changed) animateTabEnter($('view-' + nextTab))
       window.scrollTo(0, ctx.tabScrolls[ctx.state.tab] || 0)
     },
     renderCurrentTab: () => {
@@ -268,12 +273,12 @@ export function boot(reader: Reader): void {
     defaultMarkerCount: (key, list) => defaultMarkerCount(ctx, key, list),
     updateNavFavBadge: () => updateNavFavBadge(ctx),
     renderFavorites: () => renderFavorites(ctx),
-    toggleStar: key => toggleStar(ctx, key),
+    toggleStar: (key, sourceBtn) => toggleStar(ctx, key, sourceBtn),
     openCustomDialog: id => openCustomDialog(ctx, id),
     openTagEditor: rid => openTagEditor(ctx, rid),
     openAssignLists: itemKey => openAssignLists(ctx, itemKey),
     openDetail: (kind, id, opts) => openDetail(ctx, kind, id, opts),
-    openArtLightbox: (title, src, note, starKey) => openArtLightbox(ctx, title, src, note, starKey),
+    openArtLightbox: (title, src, note, starKey, sourceEl) => openArtLightbox(ctx, title, src, note, starKey, sourceEl),
     openOmniSearch: initial => openOmniSearch(ctx, initial),
     renderOmniResults: () => renderOmniResults(ctx),
     openBrowse: (mode, selected) => openBrowse(ctx, mode, selected),
@@ -370,6 +375,7 @@ export function boot(reader: Reader): void {
   ctx.applyImport = backupApi.applyImport
 
   initStaticControls()
+  bindLightboxGestures($('artLightbox'), $('artLightboxImg'), $('artLightboxRotate'))
   bindEvents(ctx)
   ctx.applyAppearance()
   ctx.renderCurrentTab()

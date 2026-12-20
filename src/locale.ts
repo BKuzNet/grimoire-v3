@@ -1,6 +1,8 @@
 // Legacy controls retain their canonical filter values. Translate presentation only.
 const pairs=`Гримуар|Grimoire
-Гримуар 3.2.0|Grimoire 3.2.0
+Гримуар 3.3.0|Grimoire 3.3.0
+Уменьшить анимации|Reduce animations
+Повернуть к игрокам (180°)|Rotate 180° for players
 Ловушки|Traps
 Ловушка|Trap
 Монстры|Monsters
@@ -444,7 +446,7 @@ export function translate(v:string){
  .replace(/^([\wа-яё -]+) · (Новичок|Эксперт|Мастер)$/i,(_,a,b)=>(en.get(a)||a)+' · '+en.get(b))
 }
 export function localize(){
- document.title='Grimoire 3.2.0'
+ document.title='Grimoire 3.3.0'
  function visit(node:Node){
   if(node instanceof Text){
    if(node.parentElement?.closest('textarea,.detail-prose,.card-title,.card-desc,.ref-item,.results-table,#detailTitle,#mastSub,#packages,.note-text'))return

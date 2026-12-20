@@ -154,12 +154,12 @@ export interface ReaderContext {
   defaultMarkerCount: (key: string, list: FavoriteList) => number
   updateNavFavBadge: () => void
   renderFavorites: () => void
-  toggleStar: (key: string) => void
+  toggleStar: (key: string, sourceBtn?: HTMLElement | null) => void
   openCustomDialog: (id: string) => void
   openTagEditor: (rid: string) => void
   openAssignLists: (itemKey: string) => void
-  openDetail: (kind: string, id: string, opts?: { pushHistory?: boolean; scrollTop?: number }) => Promise<void>
-  openArtLightbox: (title: string, src: string, note?: string, starKey?: string) => void
+  openDetail: (kind: string, id: string, opts?: { pushHistory?: boolean; scrollTop?: number; sourceEl?: HTMLElement | null; slideDir?: 'in' | 'back' }) => Promise<void>
+  openArtLightbox: (title: string, src: string, note?: string, starKey?: string, sourceEl?: HTMLElement | null) => void
   openOmniSearch: (initial?: string) => void
   renderOmniResults: () => void
   openBrowse: (mode: 'paths' | 'traditions', selected?: string) => void
