@@ -5,6 +5,33 @@ import type { GrimoireState } from './state'
 const MAIN_TABS: readonly GrimoireState['tab'][] = ['catalog', 'equipment', 'reference', 'favorites']
 const REF_TABS: readonly GrimoireState['refTab'][] = ['conditions', 'deities', 'traps', 'monsters', 'combat', 'map']
 
+let multiTouchUntil = 0
+
+function trackMultiTouch(): void {
+  const markMulti = (e: TouchEvent) => {
+    if (e.touches.length > 1) {
+      multiTouchUntil = performance.now() + 360
+    }
+  }
+  const onEnd = (e: TouchEvent) => {
+    if (e.touches.length > 0 && multiTouchUntil > performance.now()) {
+      multiTouchUntil = performance.now() + 260
+    }
+  }
+  window.addEventListener('touchstart', markMulti, { passive: true, capture: true })
+  window.addEventListener('touchmove', markMulti, { passive: true, capture: true })
+  window.addEventListener('touchend', onEnd, { passive: true, capture: true })
+}
+
+function isPageZoomed(): boolean {
+  const vv = window.visualViewport
+  return !!vv && vv.scale > 1.04
+}
+
+function isGestureBlocked(): boolean {
+  return isPageZoomed() || performance.now() < multiTouchUntil
+}
+
 function isInteractiveSwipeZone(target: EventTarget | null): boolean {
   const el = target instanceof HTMLElement ? target : null
   if (!el) return false
@@ -36,7 +63,10 @@ function bindDialogSwipeDown(dialog: HTMLDialogElement): void {
   let lastDy = 0
 
   dialog.addEventListener('touchstart', (e: TouchEvent) => {
-    if (!dialog.open || e.touches.length !== 1) return
+    if (!dialog.open || e.touches.length !== 1 || isGestureBlocked()) {
+      tracking = false
+      return
+    }
     const target = e.target as HTMLElement | null
     if (target?.closest('input, textarea, select, .map-stage, .dg-stage')) return
     const onHead = !!target?.closest('.dialog-head, .sheet-handle')
@@ -50,12 +80,19 @@ function bindDialogSwipeDown(dialog: HTMLDialogElement): void {
   }, { passive: true })
 
   dialog.addEventListener('touchmove', (e: TouchEvent) => {
-    if (!tracking || e.touches.length !== 1) return
+    if (!tracking) return
+    if (e.touches.length !== 1 || isGestureBlocked()) {
+      tracking = false
+      dragging = false
+      dialog.style.transform = ''
+      dialog.style.opacity = ''
+      return
+    }
     const dy = e.touches[0].clientY - startY
     const dx = Math.abs(e.touches[0].clientX - startX)
     if (!dragging) {
-      if (dy < 10) return
-      if (dx > dy * 0.8 || (!((e.target as HTMLElement | null)?.closest('.dialog-head, .sheet-handle')) && dialog.scrollTop > 4)) {
+      if (dy < 12) return
+      if (dx > dy * 0.75 || (!((e.target as HTMLElement | null)?.closest('.dialog-head, .sheet-handle')) && dialog.scrollTop > 4)) {
         tracking = false
         return
       }
@@ -82,7 +119,7 @@ function bindDialogSwipeDown(dialog: HTMLDialogElement): void {
     dragging = false
     const dt = Math.max(1, performance.now() - startT)
     const velocity = lastDy / dt
-    if (lastDy > 82 || (lastDy > 42 && velocity > 0.45)) {
+    if (!isGestureBlocked() && (lastDy > 86 || (lastDy > 46 && velocity > 0.45))) {
       dialog.close()
     } else {
       dialog.style.transition = isMotionEnabled() ? 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease' : ''
@@ -107,9 +144,12 @@ function bindDialogEdgeBack(ctx: ReaderContext, dialog: HTMLDialogElement, onBac
   let active = false
 
   dialog.addEventListener('touchstart', (e: TouchEvent) => {
-    if (!dialog.open || e.touches.length !== 1) return
+    if (!dialog.open || e.touches.length !== 1 || isGestureBlocked()) {
+      active = false
+      return
+    }
     const t = e.touches[0]
-    if (t.clientX > 44 || isInteractiveSwipeZone(e.target)) return
+    if (t.clientX > 28 || isInteractiveSwipeZone(e.target)) return
     startX = t.clientX
     startY = t.clientY
     active = true
@@ -118,45 +158,71 @@ function bindDialogEdgeBack(ctx: ReaderContext, dialog: HTMLDialogElement, onBac
   dialog.addEventListener('touchend', (e: TouchEvent) => {
     if (!active || !e.changedTouches.length) return
     active = false
+    if (isGestureBlocked()) return
     const t = e.changedTouches[0]
     const dx = t.clientX - startX
     const dy = Math.abs(t.clientY - startY)
-    if (dx > 64 && dx > dy * 1.4) {
+    if (dx > 68 && dx > dy * 1.5) {
       ctx.native?.vibrate()
       onBack()
     }
   }, { passive: true })
 }
 
-function bindMainTabSwipes(ctx: ReaderContext): void {
-  const shell = document.querySelector<HTMLElement>('main.shell')
-  if (!shell) return
-  let startX = 0
-  let startY = 0
-  let startT = 0
-  let tracking = false
+/**
+ * Conflict-free tab navigation gestures:
+ * Swiping the page body NEVER hijacks pinch-to-zoom, map panning, or reading.
+ * Instead, swipe directly on the bottom navigation bar (.bottom-nav) for main tabs,
+ * or on the Reference subtab strip (.subtabs) for subtabs.
+ */
+function bindNavBarSwipes(ctx: ReaderContext): void {
+  const bottomNav = document.querySelector<HTMLElement>('.bottom-nav')
+  if (bottomNav) {
+    let startX = 0
+    let startY = 0
+    let tracking = false
+    bottomNav.addEventListener('touchstart', (e: TouchEvent) => {
+      if (e.touches.length !== 1 || document.querySelector('dialog[open]') || isGestureBlocked()) return
+      startX = e.touches[0].clientX
+      startY = e.touches[0].clientY
+      tracking = true
+    }, { passive: true })
+    bottomNav.addEventListener('touchend', (e: TouchEvent) => {
+      if (!tracking || !e.changedTouches.length) return
+      tracking = false
+      if (document.querySelector('dialog[open]') || isGestureBlocked()) return
+      const dx = e.changedTouches[0].clientX - startX
+      const dy = Math.abs(e.changedTouches[0].clientY - startY)
+      if (Math.abs(dx) < 42 || Math.abs(dx) < dy * 1.3) return
+      const dir = dx < 0 ? 1 : -1
+      const tabIdx = MAIN_TABS.indexOf(ctx.state.tab)
+      const nextIdx = tabIdx + dir
+      if (nextIdx >= 0 && nextIdx < MAIN_TABS.length) {
+        ctx.switchTab(MAIN_TABS[nextIdx])
+        ctx.native?.vibrate()
+      }
+    }, { passive: true })
+  }
 
-  shell.addEventListener('touchstart', (e: TouchEvent) => {
-    if (e.touches.length !== 1 || document.querySelector('dialog[open]') || document.body.classList.contains('viewing-map')) return
-    if (isInteractiveSwipeZone(e.target)) return
-    startX = e.touches[0].clientX
-    startY = e.touches[0].clientY
-    startT = performance.now()
-    tracking = true
-  }, { passive: true })
-
-  shell.addEventListener('touchend', (e: TouchEvent) => {
-    if (!tracking || !e.changedTouches.length) return
-    tracking = false
-    if (document.querySelector('dialog[open]') || document.body.classList.contains('viewing-map')) return
-    const dx = e.changedTouches[0].clientX - startX
-    const dy = Math.abs(e.changedTouches[0].clientY - startY)
-    const dt = performance.now() - startT
-    if (Math.abs(dx) < 62 || Math.abs(dx) < dy * 1.45 || dt > 650) return
-
-    const dir = dx < 0 ? 1 : -1 // swipe left -> next (+1), swipe right -> prev (-1)
-
-    if (ctx.state.tab === 'reference') {
+  const subtabs = document.querySelector<HTMLElement>('.subtabs')
+  if (subtabs) {
+    let startX = 0
+    let startY = 0
+    let tracking = false
+    subtabs.addEventListener('touchstart', (e: TouchEvent) => {
+      if (e.touches.length !== 1 || document.querySelector('dialog[open]') || isGestureBlocked()) return
+      startX = e.touches[0].clientX
+      startY = e.touches[0].clientY
+      tracking = true
+    }, { passive: true })
+    subtabs.addEventListener('touchend', (e: TouchEvent) => {
+      if (!tracking || !e.changedTouches.length) return
+      tracking = false
+      if (document.querySelector('dialog[open]') || isGestureBlocked() || ctx.state.tab !== 'reference') return
+      const dx = e.changedTouches[0].clientX - startX
+      const dy = Math.abs(e.changedTouches[0].clientY - startY)
+      if (Math.abs(dx) < 42 || Math.abs(dx) < dy * 1.3) return
+      const dir = dx < 0 ? 1 : -1
       const refs = visibleRefTabs()
       const idx = refs.indexOf(ctx.state.refTab)
       const nextIdx = idx + dir
@@ -166,17 +232,9 @@ function bindMainTabSwipes(ctx: ReaderContext): void {
         ctx.renderReference()
         animateTabEnter(ctx.$('ref-' + ctx.state.refTab))
         ctx.native?.vibrate()
-        return
       }
-    }
-
-    const tabIdx = MAIN_TABS.indexOf(ctx.state.tab)
-    const nextTabIdx = tabIdx + dir
-    if (nextTabIdx >= 0 && nextTabIdx < MAIN_TABS.length) {
-      ctx.switchTab(MAIN_TABS[nextTabIdx])
-      ctx.native?.vibrate()
-    }
-  }, { passive: true })
+    }, { passive: true })
+  }
 }
 
 function bindLightboxGallerySwipes(ctx: ReaderContext): void {
@@ -187,7 +245,10 @@ function bindLightboxGallerySwipes(ctx: ReaderContext): void {
   let tracking = false
 
   dlg.addEventListener('touchstart', (e: TouchEvent) => {
-    if (!dlg.open || e.touches.length !== 1 || !ctx.lightboxGallery.length) return
+    if (!dlg.open || e.touches.length !== 1 || !ctx.lightboxGallery.length || isGestureBlocked()) {
+      tracking = false
+      return
+    }
     startX = e.touches[0].clientX
     startY = e.touches[0].clientY
     tracking = true
@@ -196,9 +257,10 @@ function bindLightboxGallerySwipes(ctx: ReaderContext): void {
   dlg.addEventListener('touchend', (e: TouchEvent) => {
     if (!tracking || !e.changedTouches.length) return
     tracking = false
+    if (isGestureBlocked()) return
     const dx = e.changedTouches[0].clientX - startX
     const dy = Math.abs(e.changedTouches[0].clientY - startY)
-    if (Math.abs(dx) < 52 || Math.abs(dx) < dy * 1.35) return
+    if (Math.abs(dx) < 56 || Math.abs(dx) < dy * 1.45) return
     ctx.stepLightboxGallery(dx < 0 ? 1 : -1)
     ctx.native?.vibrate()
   }, { passive: true })
@@ -208,7 +270,9 @@ function bindLightboxGallerySwipes(ctx: ReaderContext): void {
 }
 
 export function bindGestures(ctx: ReaderContext): void {
-  // 1. Swipe-down-to-close on every modal dialog & bottom sheet
+  trackMultiTouch()
+
+  // 1. Swipe-down-to-close on every modal dialog & bottom sheet (blocked when zoomed)
   for (const dlg of document.querySelectorAll<HTMLDialogElement>('dialog')) {
     bindDialogSwipeDown(dlg)
   }
@@ -237,9 +301,9 @@ export function bindGestures(ctx: ReaderContext): void {
     })
   }
 
-  // 3. Horizontal swipe between tabs and reference subtabs
-  bindMainTabSwipes(ctx)
+  // 3. Conflict-free bar swipes (.bottom-nav & .subtabs only; page body stays 100% free for zoom/pan)
+  bindNavBarSwipes(ctx)
 
-  // 4. Horizontal swipe + prev/next buttons inside monster ArtLightbox
+  // 4. Horizontal swipe + prev/next buttons inside monster ArtLightbox (blocked when zoomed)
   bindLightboxGallerySwipes(ctx)
 }

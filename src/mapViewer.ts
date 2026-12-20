@@ -245,12 +245,26 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
         applyMapTransform()
       }
     })
+    let lastTapAt = 0
+    let lastTapPt: Point | null = null
     const endPtr = (e: PointerEvent) => {
       const wasTap = mapState.pointers.size === 1 && !mapState.moved && e.type === 'pointerup'
       mapState.pointers.delete(e.pointerId)
       if (wasTap) {
-        const hit = findLocationAtClientPoint(e.clientX, e.clientY)
-        selectLocation(hit ? hit.id : '', !!hit)
+        const now = performance.now()
+        const isDouble = lastTapPt && (now - lastTapAt < 300) && Math.hypot(e.clientX - lastTapPt.x, e.clientY - lastTapPt.y) < 36
+        if (isDouble) {
+          lastTapAt = 0
+          lastTapPt = null
+          const rect = stage.getBoundingClientRect()
+          if (mapState.scale > mapState.minScale * 2.1) resetMapView()
+          else zoomMapBy(1.8, e.clientX - rect.left, e.clientY - rect.top)
+        } else {
+          lastTapAt = now
+          lastTapPt = { x: e.clientX, y: e.clientY }
+          const hit = findLocationAtClientPoint(e.clientX, e.clientY)
+          selectLocation(hit ? hit.id : '', !!hit)
+        }
       }
       if (mapState.pointers.size === 1) {
         const p = [...mapState.pointers.values()][0]

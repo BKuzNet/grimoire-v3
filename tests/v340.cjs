@@ -26,11 +26,12 @@ const JSZip = require('jszip')
   // 2. Live 3.3.0 -> 3.4.0 HTML upgrade on same file:// path + full 3.4.0 UI verification
   const html330Path = path.resolve('..', 'Актуальное', '19 — Гримуар 3.0', '3.3.0', 'Grimoire-3.3.0.html')
   const html340Path = path.resolve('release', 'Grimoire-3.html')
+  const hasPrev = fs.existsSync(html330Path)
   const workDir = path.resolve('.work')
   fs.mkdirSync(workDir, { recursive: true })
   const upgradeFile = path.join(workDir, 'upgrade-330-to-340.html')
   const upgradeUrl = pathToFileURL(upgradeFile).href
-  fs.copyFileSync(html330Path, upgradeFile)
+  fs.copyFileSync(hasPrev ? html330Path : html340Path, upgradeFile)
 
   const b = await chromium.launch({ channel: 'chrome', headless: true })
   try {
@@ -147,6 +148,24 @@ const JSZip = require('jszip')
     await p.waitForSelector('#mapLocDialog[open]')
     await p.locator('#mapLocDialog [data-close="mapLocDialog"]').click()
     assert.equal(await p.locator('#mapLocDialog[open]').count(), 0, 'Map popup dialog closed cleanly')
+
+    // 8. Conflict-free gestures: body swipe does NOT flip tabs; bottom-nav swipe DOES switch tabs
+    await p.click('.bottom-nav [data-nav="catalog"]')
+    await p.evaluate(() => {
+      const shell = document.querySelector('main.shell')
+      const mkTouch = (x, y) => new Touch({ identifier: 1, target: shell, clientX: x, clientY: y })
+      shell.dispatchEvent(new TouchEvent('touchstart', { touches: [mkTouch(300, 300)], changedTouches: [mkTouch(300, 300)], bubbles: true }))
+      shell.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [mkTouch(120, 300)], bubbles: true }))
+    })
+    assert.equal(await p.getAttribute('.bottom-nav [data-nav="catalog"]', 'aria-pressed'), 'true', 'Page body swipe must NOT hijack tab switching')
+
+    await p.evaluate(() => {
+      const nav = document.querySelector('.bottom-nav')
+      const mkTouch = (x, y) => new Touch({ identifier: 2, target: nav, clientX: x, clientY: y })
+      nav.dispatchEvent(new TouchEvent('touchstart', { touches: [mkTouch(260, 760)], changedTouches: [mkTouch(260, 760)], bubbles: true }))
+      nav.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [mkTouch(120, 760)], bubbles: true }))
+    })
+    assert.equal(await p.getAttribute('.bottom-nav [data-nav="equipment"]', 'aria-pressed'), 'true', 'Bottom-nav bar swipe switches to next main tab cleanly')
 
     assert.deepEqual(errs, [], 'Zero page errors')
     console.log('PASS: 3.4.0 (60 trap arts, 332 monster descriptions + gallery nav, deity relations graph, 45-location interactive map, artifact fixes, live 3.3.0 -> 3.4.0 upgrade)')

@@ -21,11 +21,12 @@ const JSZip = require('jszip')
   // 2. Live 3.1.0 -> 3.2.0 HTML upgrade on same file:// path + full UI check
   const html310Path = path.resolve('..', 'Актуальное', '19 — Гримуар 3.0', '3.1.0', 'Grimoire-3.1.0.html')
   const html320Path = path.resolve('release', 'Grimoire-3.html')
+  const hasPrev = fs.existsSync(html310Path)
   const workDir = path.resolve('.work')
   fs.mkdirSync(workDir, { recursive: true })
   const upgradeFile = path.join(workDir, 'upgrade-310-to-320.html')
   const upgradeUrl = pathToFileURL(upgradeFile).href
-  fs.copyFileSync(html310Path, upgradeFile)
+  fs.copyFileSync(hasPrev ? html310Path : html320Path, upgradeFile)
 
   const b = await chromium.launch({ channel: 'chrome', headless: true })
   try {

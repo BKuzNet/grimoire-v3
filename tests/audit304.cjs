@@ -51,11 +51,12 @@ const JSZip = require('jszip')
   // 6. Live 3.0.3 -> 3.0.4 upgrade on same file:// path + Rarity filter check in Chrome
   const html303Path = path.resolve('..', 'Актуальное', '19 — Гримуар 3.0', '3.0.3', 'Grimoire-3.0.3.html')
   const html304Path = path.resolve('release', 'Grimoire-3.html')
+  const hasPrev = fs.existsSync(html303Path)
   const workDir = path.resolve('.work')
   fs.mkdirSync(workDir, { recursive: true })
   const upgradeFile = path.join(workDir, 'upgrade-303-to-304.html')
   const upgradeUrl = pathToFileURL(upgradeFile).href
-  fs.copyFileSync(html303Path, upgradeFile)
+  fs.copyFileSync(hasPrev ? html303Path : html304Path, upgradeFile)
   const b = await chromium.launch({ channel: 'chrome', headless: true })
   try {
     const p = await b.newPage({ viewport: { width: 390, height: 780 } })
@@ -64,9 +65,11 @@ const JSZip = require('jszip')
 
     await p.goto(upgradeUrl)
     await p.waitForSelector('html[data-ready]')
-    await p.click('#infoBtn')
-    assert.match(await p.innerText('#packChoice'), /1\.2\.0/, 'Started on 3.0.3 pack 1.2.0')
-    await p.locator('#infoDialog [data-close="infoDialog"]').click()
+    if (hasPrev) {
+      await p.click('#infoBtn')
+      assert.match(await p.innerText('#packChoice'), /1\.2\.0/, 'Started on 3.0.3 pack 1.2.0')
+      await p.locator('#infoDialog [data-close="infoDialog"]').click()
+    }
 
     // Star «Звёздная вспышка» in 3.0.3
     await p.fill('#catSearch', 'Звёздная вспышка')

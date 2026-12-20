@@ -382,11 +382,25 @@ export function bindDeityGraphViewer(focusId: string, onSelect: (id: string) => 
     }
   })
 
+  let lastTapAt = 0
+  let lastTapPt: { x: number; y: number } | null = null
   const endPtr = (e: PointerEvent) => {
     const wasTap = pointers.size === 1 && !moved && e.type === 'pointerup'
     pointers.delete(e.pointerId)
-    if (wasTap && downNodeId) {
-      onSelect(downNodeId)
+    if (wasTap) {
+      const now = performance.now()
+      const isDouble = lastTapPt && (now - lastTapAt < 300) && Math.hypot(e.clientX - lastTapPt.x, e.clientY - lastTapPt.y) < 36
+      if (isDouble && !downNodeId) {
+        lastTapAt = 0
+        lastTapPt = null
+        const rect = stage.getBoundingClientRect()
+        if (dgView.scale > 1.45) resetView(focusId)
+        else zoomBy(1.65, e.clientX - rect.left, e.clientY - rect.top)
+      } else {
+        lastTapAt = now
+        lastTapPt = { x: e.clientX, y: e.clientY }
+        if (downNodeId) onSelect(downNodeId)
+      }
     }
     if (pointers.size === 1) {
       const p = [...pointers.values()][0]

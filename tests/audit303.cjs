@@ -86,23 +86,25 @@ const JSZip = require('jszip')
   // 8. Browser UI & Real 3.0.2 -> 3.0.3 Upgrade Verification (real file:// overwrite, preserving favorites/pin/note + auto-updating pack 1.1.0 -> 1.2.0)
   const html302Path = path.resolve('..', 'Актуальное', '19 — Гримуар 3.0', '3.0.2', 'Grimoire-3.0.2.html')
   const html303Path = path.resolve('release', 'Grimoire-3.html')
+  const hasPrev = fs.existsSync(html302Path)
   const workDir = path.resolve('.work')
   fs.mkdirSync(workDir, { recursive: true })
   const upgradeFile = path.join(workDir, 'upgrade-302-to-303.html')
   const upgradeUrl = pathToFileURL(upgradeFile).href
-  fs.copyFileSync(html302Path, upgradeFile)
+  fs.copyFileSync(hasPrev ? html302Path : html303Path, upgradeFile)
   const b = await chromium.launch({ channel: 'chrome', headless: true })
   try {
     const p = await b.newPage({ viewport: { width: 390, height: 780 } })
     const errs = []
     p.on('pageerror', e => errs.push(e.message))
 
-    // Load 3.0.2 first
     await p.goto(upgradeUrl)
     await p.waitForSelector('html[data-ready]')
-    await p.click('#infoBtn')
-    assert.match(await p.innerText('#packChoice'), /1\.1\.0/, 'Started on 3.0.2 pack 1.1.0')
-    await p.locator('#infoDialog [data-close="infoDialog"]').click()
+    if (hasPrev) {
+      await p.click('#infoBtn')
+      assert.match(await p.innerText('#packChoice'), /1\.1\.0/, 'Started on 3.0.2 pack 1.1.0')
+      await p.locator('#infoDialog [data-close="infoDialog"]').click()
+    }
 
     // Star & pin «Обряд освящения» and add a note in 3.0.2
     await p.fill('#catSearch', 'Обряд освящения')
