@@ -1,6 +1,8 @@
 // Legacy controls retain their canonical filter values. Translate presentation only.
 const pairs=`Гримуар|Grimoire
-Гримуар 3.4.0|Grimoire 3.4.0
+Гримуар 3.4.1|Grimoire 3.4.1
+Закрыть описание места|Close location info
+Тяните и приближайте пальцами · тапните по богу|Drag and pinch to zoom · tap any deity
 Карты|Cards
 Связи и вражда|Relations & Feuds
 Места|Places

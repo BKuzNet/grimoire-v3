@@ -54,10 +54,10 @@ const JSZip = require('jszip')
     await p.locator('#infoDialog [data-close="infoDialog"]').click()
     assert.equal((await p.innerText('#navFavBadge')).trim(), '1', 'Favorite preserved across 3.3.0 -> 3.4.0')
 
-    // 3. Visual Artifact Fixes (tap-highlight transparent, mobile crumb hidden, sheet handle visible)
+    // 3. Visual Artifact Fixes + full-card tap area (.card-foot opens card too)
     const tapHighlight = await p.evaluate(() => getComputedStyle(document.body).webkitTapHighlightColor)
     assert.equal(tapHighlight, 'rgba(0, 0, 0, 0)', 'WebKit tap highlight disabled')
-    await p.locator('#catGrid .card-open').first().click()
+    await p.locator('#catGrid .card-foot').first().click()
     await p.waitForSelector('#detailDialog[open]')
     assert.equal(await p.locator('#detailCrumb').isVisible(), false, 'Truncated detailCrumb hidden on mobile')
     assert.equal(await p.locator('#detailDialog .sheet-handle').isVisible(), true, 'Sheet drag handle visible on mobile')
@@ -93,12 +93,25 @@ const JSZip = require('jszip')
     assert.equal((await p.innerText('#artLightboxPos')).trim(), '1 / 332')
     await p.locator('#artLightbox [data-close="artLightbox"]').click()
 
-    // 6. Deities Relations & Feuds interactive graph + dossier badges
+    // 6. Deities Relations & Feuds interactive graph (large portraits + zoom/pan) + dossier badges
     await p.click('[data-ref-tab="deities"]')
     await p.click('[data-deity-mode="graph"]')
     await p.waitForSelector('#deityGraphBox svg.dg-svg')
     assert.equal(await p.locator('#deityGraphBox .dg-node').count(), 25, '25 deity nodes rendered in pantheon graph')
-    await p.locator('#deityGraphBox .dg-node[data-graph-deity="deity07"]').click()
+    // Verify portraits are large (>= 48 CSS px) and zoom in button enlarges them further
+    const portraitBefore = await p.locator('#dgCanvas .dg-node.is-focus circle').first().evaluate(el => el.getBoundingClientRect().width)
+    assert.ok(portraitBefore >= 48, 'Focused deity portrait is large on mobile: ' + portraitBefore)
+    await p.click('#dgZoomIn')
+    const portraitAfter = await p.locator('#dgCanvas .dg-node.is-focus circle').first().evaluate(el => el.getBoundingClientRect().width)
+    assert.ok(portraitAfter > portraitBefore * 1.15, 'Zoom-in button enlarges deity portraits')
+    // Tap Sister Moon directly on the interactive zoomable canvas
+    await p.click('#dgZoomReset')
+    const moonPt = await p.evaluate(() => {
+      const el = document.querySelector('#dgCanvas .dg-node[data-graph-deity="deity07"] circle')
+      const r = el.getBoundingClientRect()
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+    })
+    await p.mouse.click(moonPt.x, moonPt.y)
     assert.match(await p.innerText('#deityGraphBox .dg-focus-card h3'), /Сестра-Луна/)
     await p.click('[data-graph-filter="enemy"]')
     assert.match(await p.innerText('#deityGraphBox .dg-focus-card'), /Отец-Небо/)
@@ -108,7 +121,7 @@ const JSZip = require('jszip')
     await p.locator('#detailDialog [data-close="detailDialog"]').click()
     await p.click('[data-deity-mode="cards"]')
 
-    // 7. Interactive Borderlands Map: tap location -> highlight icon bounds + open description card
+    // 7. Interactive Borderlands Map: tap location -> highlight icon bounds + open POPUP dialog
     await p.click('[data-ref-tab="map"]')
     await p.waitForFunction(() => {
       const img = document.getElementById('mapImg')
@@ -123,12 +136,17 @@ const JSZip = require('jszip')
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
     })
     await p.mouse.click(tapPt.x, tapPt.y)
-    await p.waitForSelector('#mapLocCard:not([hidden])')
-    assert.match(await p.innerText('#mapLocCard h4'), /Кость/)
+    await p.waitForSelector('#mapLocDialog[open]')
+    assert.match(await p.innerText('#mapLocTitle'), /Кость/)
     assert.equal(await p.locator('#mapHotspots .map-zone.is-selected[data-map-loc="kost"]').count(), 1, 'Selected map icon highlighted')
+    // Clicking "Приблизить" closes popup and keeps pill on map
     await p.click('#mapLocFocusBtn')
-    await p.click('#mapLocCloseBtn')
-    assert.equal(await p.locator('#mapLocCard').isVisible(), false, 'Map location card closed cleanly')
+    assert.equal(await p.locator('#mapLocDialog[open]').count(), 0, 'Popup dialog closed after focus zoom')
+    assert.equal(await p.locator('#mapLocPill').isVisible(), true, 'Floating pill visible on map after focus')
+    await p.click('#mapPillOpen')
+    await p.waitForSelector('#mapLocDialog[open]')
+    await p.locator('#mapLocDialog [data-close="mapLocDialog"]').click()
+    assert.equal(await p.locator('#mapLocDialog[open]').count(), 0, 'Map popup dialog closed cleanly')
 
     assert.deepEqual(errs, [], 'Zero page errors')
     console.log('PASS: 3.4.0 (60 trap arts, 332 monster descriptions + gallery nav, deity relations graph, 45-location interactive map, artifact fixes, live 3.3.0 -> 3.4.0 upgrade)')

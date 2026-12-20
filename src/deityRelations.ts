@@ -13,8 +13,8 @@ export interface DeityEdge {
 export const RELATION_META: Record<RelationKind, { title: string; badge: string; color: string; dash?: string }> = {
   family: { title: 'Семья и родство', badge: '♥ Семья', color: '#c99b44' },
   ally: { title: 'Союзы и поддержка', badge: '✦ Союз', color: '#2d8a5e' },
-  enemy: { title: 'Вражда и конфликты', badge: '⚔ Вражда', color: '#c4453d', dash: '5 4' },
-  mystery: { title: 'Тайны и особые связи', badge: '◈ Тайна', color: '#8a5ec4', dash: '2 4' }
+  enemy: { title: 'Вражда и конфликты', badge: '⚔ Вражда', color: '#c4453d', dash: '6 5' },
+  mystery: { title: 'Тайны и особые связи', badge: '◈ Тайна', color: '#8a5ec4', dash: '2 5' }
 }
 
 export const DEITY_EDGES: readonly DeityEdge[] = [
@@ -63,39 +63,62 @@ export const DEITY_EDGES: readonly DeityEdge[] = [
   { from: 'deity16', to: 'deity05', kind: 'mystery', label: 'Избегает её', detail: 'Даже беззаботный Разгул предпочитает держаться от Бедствия подальше.' }
 ]
 
-// Balanced cluster layout in 860x560 SVG coordinates (25 connected/named deities)
+const GRAPH_W = 1280
+const GRAPH_H = 880
+
+// Spacious cluster layout in 1280x880 canvas coordinates for large portraits (r=38 / 46)
 const NODE_POS: Readonly<Record<string, [number, number]>> = {
   // Center: Lord of Death & Throne
-  deity01: [430, 265],
-  deity07: [315, 195],
-  deity06: [215, 130],
-  deity08: [315, 78],
+  deity01: [640, 420],
+  deity07: [465, 310],
+  deity06: [315, 200],
+  deity08: [465, 115],
   // Four Daughters of Disaster (upper-right & right of throne)
-  deity02: [445, 92],
-  deity04: [555, 130],
-  deity03: [560, 225],
-  deity05: [535, 325],
-  // Primordial & Nature (left & bottom-left)
-  deity11: [665, 165],
-  deity12: [770, 165],
-  deity13: [195, 290],
-  deity14: [220, 390],
-  deity16: [330, 445],
-  // Dragons, Ocean & Fate (upper-left & lower-center)
-  deity09: [105, 190],
-  deity10: [95, 310],
-  deity17: [340, 340],
-  deity21: [455, 385],
+  deity02: [655, 130],
+  deity04: [825, 195],
+  deity03: [835, 345],
+  deity05: [795, 505],
+  // Primordial & Nature (right-top & bottom-left)
+  deity11: [995, 245],
+  deity12: [1155, 245],
+  deity13: [290, 445],
+  deity14: [325, 600],
+  deity16: [485, 685],
+  // Dragons, Ocean & Fate (left & lower-center)
+  deity09: [145, 290],
+  deity10: [130, 475],
+  deity17: [495, 525],
+  deity21: [665, 600],
   // Forbidden & Enemies (bottom & far-left)
-  deity25: [95, 435],
-  deity19: [215, 495],
-  deity23: [435, 495],
-  deity24: [575, 480],
+  deity25: [135, 675],
+  deity19: [315, 765],
+  deity23: [645, 770],
+  deity24: [855, 750],
   // Church & Cities (right)
-  deity22: [705, 385],
-  deity18: [755, 275],
-  deity15: [655, 275],
-  deity20: [785, 475]
+  deity22: [1045, 595],
+  deity18: [1135, 425],
+  deity15: [975, 425],
+  deity20: [1165, 745]
+}
+
+interface GraphViewportState {
+  scale: number
+  minScale: number
+  maxScale: number
+  x: number
+  y: number
+  ready: boolean
+  fullscreen: boolean
+}
+
+const dgView: GraphViewportState = {
+  scale: 0.78,
+  minScale: 0.25,
+  maxScale: 2.6,
+  x: 0,
+  y: 0,
+  ready: false,
+  fullscreen: false
 }
 
 export function edgesForDeity(deityId: string): DeityEdge[] {
@@ -129,7 +152,7 @@ export function renderDeityGraphHTML(
     if (e.to === focusId) connected.add(e.from)
   }
 
-  const filterBtns: ['', string][] | [RelationKind | '', string][] = [
+  const filterBtns: [RelationKind | '', string][] = [
     ['', `Все связи (${DEITY_EDGES.length})`],
     ['family', '♥ Семья'],
     ['ally', '✦ Союзы'],
@@ -144,13 +167,15 @@ export function renderDeityGraphHTML(
     const active = e.from === focusId || e.to === focusId
     const meta = RELATION_META[e.kind]
     const mx = (p1[0] + p2[0]) / 2
-    const my = (p1[1] + p2[1]) / 2 - (e.kind === 'enemy' ? 14 : 8)
-    return `<path d="M${p1[0]},${p1[1]} Q${mx},${my} ${p2[0]},${p2[1]}" fill="none" stroke="${meta.color}" stroke-width="${active ? 3 : 1.5}" stroke-opacity="${active ? 0.95 : 0.2}" ${meta.dash ? `stroke-dasharray="${meta.dash}"` : ''} stroke-linecap="round"/>`
+    const my = (p1[1] + p2[1]) / 2 - (e.kind === 'enemy' ? 22 : 12)
+    return `<path d="M${p1[0]},${p1[1]} Q${mx},${my} ${p2[0]},${p2[1]}" fill="none" stroke="${meta.color}" stroke-width="${active ? 4.2 : 2}" stroke-opacity="${active ? 0.95 : 0.22}" ${meta.dash ? `stroke-dasharray="${meta.dash}"` : ''} stroke-linecap="round"/>`
   }).join('')
 
   const defsSvg = deities.filter(d => NODE_POS[d.id]).map(d => {
     const [x, y] = NODE_POS[d.id]
-    return `<clipPath id="clip-${d.id}"><circle cx="${x}" cy="${y}" r="22"/></clipPath>`
+    const isFocus = d.id === focusId
+    const r = isFocus ? 44 : 36
+    return `<clipPath id="clip-${d.id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath>`
   }).join('')
 
   const nodesSvg = deities.filter(d => NODE_POS[d.id]).map(d => {
@@ -159,13 +184,13 @@ export function renderDeityGraphHTML(
     const [x, y] = pos
     const isFocus = d.id === focusId
     const isRel = connected.has(d.id)
-    const r = isFocus ? 25 : 21
+    const r = isFocus ? 44 : 36
     const ring = isFocus ? 'var(--brass)' : d.faithGroup === 'Церковь' ? '#4a8ec2' : d.faithGroup === 'Запретные' ? '#c4453d' : '#6c7a89'
-    const shortName = d.name.length > 15 ? d.name.replace('Владыка Смерти', 'Смерть').replace('Бледная Госпожа', 'Бледная').replace('Рогатый владыка', 'Рогатый').replace('Дикая женщина', 'Дикая ж.').replace('Бабушка-Спора', 'Спора').replace('Дед-Дерево', 'Дед-Дер.') : d.name
+    const shortName = d.name.length > 16 ? d.name.replace('Владыка Смерти', 'Вл. Смерти').replace('Бледная Госпожа', 'Бледная').replace('Рогатый владыка', 'Рогатый').replace('Дикая женщина', 'Дикая ж.').replace('Бабушка-Спора', 'Баб.-Спора') : d.name
     return `<g class="dg-node ${isFocus ? 'is-focus' : ''} ${isRel ? 'is-rel' : 'is-dim'}" data-graph-deity="${esc(d.id)}" role="button" tabindex="0" aria-label="${esc(d.name)}">
-      <circle cx="${x}" cy="${y}" r="${r + 2}" fill="var(--panel)" stroke="${ring}" stroke-width="${isFocus ? 3.2 : 2}"/>
-      <image href="${assetUrl(d.img)}" x="${x - 22}" y="${y - 22}" width="44" height="44" preserveAspectRatio="xMidYMin slice" clip-path="url(#clip-${d.id})"/>
-      <text x="${x}" y="${y + r + 13}" text-anchor="middle" class="dg-label">${esc(shortName)}</text>
+      <circle cx="${x}" cy="${y}" r="${r + 3}" fill="var(--panel)" stroke="${ring}" stroke-width="${isFocus ? 4.5 : 2.8}"/>
+      <image href="${assetUrl(d.img)}" x="${x - r}" y="${y - r}" width="${r * 2}" height="${r * 2}" preserveAspectRatio="xMidYMin slice" clip-path="url(#clip-${d.id})"/>
+      <text x="${x}" y="${y + r + 20}" text-anchor="middle" class="dg-label">${esc(shortName)}</text>
     </g>`
   }).join('')
 
@@ -178,7 +203,9 @@ export function renderDeityGraphHTML(
   const focusCard = focusDeity ? `
    <div class="dg-focus-card">
     <div class="dg-focus-head">
-     <img src="${assetUrl(focusDeity.img)}" alt="${esc(focusDeity.name)}">
+     <button type="button" class="dg-focus-art" data-lightbox-img="${assetUrl(focusDeity.img)}" data-lightbox-title="${esc(focusDeity.name)}" data-lightbox-note="${esc(focusDeity.artNote || '')}" aria-label="Увеличить портрет: ${esc(focusDeity.name)}">
+      <img src="${assetUrl(focusDeity.img)}" alt="${esc(focusDeity.name)}">
+     </button>
      <div style="min-width:0;flex:1">
       <div class="eyebrow">${esc(focusDeity.faithGroup)}</div>
       <h3>${esc(focusDeity.name)}</h3>
@@ -194,7 +221,7 @@ export function renderDeityGraphHTML(
         const other = deityById.get(otherId)
         if (!other) return ''
         return `<div class="dg-rel-row">
-         <button type="button" class="dg-rel-target" data-graph-deity="${esc(otherId)}">
+         <button type="button" class="dg-rel-target" data-graph-deity="${esc(otherId)}" data-graph-center="1">
           <img src="${assetUrl(other.img)}" alt="">
           <span><strong>${esc(other.name)}</strong><small>${esc(e.label)}</small></span>
          </button>
@@ -209,13 +236,189 @@ export function renderDeityGraphHTML(
    <div class="chip-strip" role="group" aria-label="Фильтр связей божеств">
     ${filterBtns.map(([k, lbl]) => `<button type="button" data-graph-filter="${k}" aria-pressed="${filterKind === k}">${esc(lbl)}</button>`).join('')}
    </div>
-   <div class="dg-stage" data-no-swipe="1">
-    <svg viewBox="0 0 860 560" class="dg-svg" aria-label="Схема связей и вражды божеств">
-     <defs>${defsSvg}</defs>
-     <g class="dg-edges">${edgeSvg}</g>
-     <g class="dg-nodes">${nodesSvg}</g>
-    </svg>
-    <p class="tiny muted dg-hint">Нажмите на портрет любого божества, чтобы увидеть его семью, союзников и врагов</p>
+   <div id="dgShell" class="dg-shell${dgView.fullscreen ? ' fullscreen' : ''}" data-no-swipe="1">
+    <div class="map-toolbar">
+     <span class="tiny muted">Тяните и приближайте пальцами · тапните по богу</span>
+     <div class="map-controls">
+      <button type="button" id="dgZoomOut" aria-label="Уменьшить схему">−</button>
+      <button type="button" id="dgZoomReset">Сброс</button>
+      <button type="button" id="dgZoomIn" aria-label="Увеличить схему">+</button>
+      <button type="button" id="dgFullBtn">${dgView.fullscreen ? 'Свернуть' : 'Крупно'}</button>
+     </div>
+    </div>
+    <div id="dgStage" class="dg-stage" data-no-swipe="1">
+     <div id="dgCanvas" class="dg-canvas" style="width:${GRAPH_W}px;height:${GRAPH_H}px">
+      <svg width="${GRAPH_W}" height="${GRAPH_H}" viewBox="0 0 ${GRAPH_W} ${GRAPH_H}" class="dg-svg" aria-label="Схема связей и вражды божеств">
+       <defs>${defsSvg}</defs>
+       <g class="dg-edges">${edgeSvg}</g>
+       <g class="dg-nodes">${nodesSvg}</g>
+      </svg>
+     </div>
+    </div>
    </div>
    ${focusCard}`
+}
+
+export function centerDeityGraphOn(deityId: string): void {
+  const stage = document.getElementById('dgStage')
+  const canvas = document.getElementById('dgCanvas')
+  const pos = NODE_POS[deityId]
+  if (!stage || !canvas || !pos || !stage.clientWidth) return
+  const fit = Math.min(stage.clientWidth / GRAPH_W, stage.clientHeight / GRAPH_H)
+  dgView.minScale = Math.min(fit * 0.92, 0.85)
+  const targetScale = Math.min(dgView.maxScale, Math.max(dgView.scale, Math.max(fit, 0.72)))
+  dgView.scale = targetScale
+  dgView.x = stage.clientWidth / 2 - pos[0] * targetScale
+  dgView.y = stage.clientHeight / 2 - pos[1] * targetScale
+  clampAndApply(stage, canvas)
+}
+
+function clampAndApply(stage: HTMLElement, canvas: HTMLElement): void {
+  const sw = stage.clientWidth
+  const sh = stage.clientHeight
+  const cw = GRAPH_W * dgView.scale
+  const ch = GRAPH_H * dgView.scale
+  const margin = 48
+  dgView.x = cw <= sw ? (sw - cw) / 2 : Math.min(margin, Math.max(sw - cw - margin, dgView.x))
+  dgView.y = ch <= sh ? (sh - ch) / 2 : Math.min(margin, Math.max(sh - ch - margin, dgView.y))
+  canvas.style.transform = `translate3d(${dgView.x}px, ${dgView.y}px, 0) scale(${dgView.scale})`
+}
+
+export function bindDeityGraphViewer(focusId: string, onSelect: (id: string) => void): void {
+  const stage = document.getElementById('dgStage')
+  const canvas = document.getElementById('dgCanvas')
+  const shell = document.getElementById('dgShell')
+  if (!stage || !canvas || !shell) return
+
+  const resetView = (centerId = focusId) => {
+    if (!stage.clientWidth) return
+    const fit = Math.min(stage.clientWidth / GRAPH_W, stage.clientHeight / GRAPH_H)
+    dgView.minScale = Math.min(fit * 0.92, 0.85)
+    // Start zoomed-in enough on phones so deity portraits are large & clearly recognizable
+    const initialScale = stage.clientWidth < 720 ? Math.max(fit, 0.72) : Math.max(fit, 0.82)
+    dgView.scale = Math.min(dgView.maxScale, initialScale)
+    const pos = NODE_POS[centerId] || [GRAPH_W / 2, GRAPH_H / 2]
+    dgView.x = stage.clientWidth / 2 - pos[0] * dgView.scale
+    dgView.y = stage.clientHeight / 2 - pos[1] * dgView.scale
+    dgView.ready = true
+    clampAndApply(stage, canvas)
+  }
+
+  const zoomBy = (factor: number, cx?: number, cy?: number) => {
+    if (!dgView.ready) resetView()
+    const px = cx ?? stage.clientWidth / 2
+    const py = cy ?? stage.clientHeight / 2
+    const next = Math.max(dgView.minScale, Math.min(dgView.maxScale, dgView.scale * factor))
+    const ratio = next / dgView.scale
+    dgView.x = px - (px - dgView.x) * ratio
+    dgView.y = py - (py - dgView.y) * ratio
+    dgView.scale = next
+    clampAndApply(stage, canvas)
+  }
+
+  if (!dgView.ready) {
+    requestAnimationFrame(() => resetView(focusId))
+  } else {
+    requestAnimationFrame(() => clampAndApply(stage, canvas))
+  }
+
+  const pointers = new Map<number, { x: number; y: number }>()
+  let startDist = 0
+  let startScale = 1
+  let startMid: { x: number; y: number } | null = null
+  let lastSingle: { x: number; y: number } | null = null
+  let downPt: { x: number; y: number } | null = null
+  let downNodeId = ''
+  let moved = false
+
+  stage.addEventListener('wheel', e => {
+    e.preventDefault()
+    const rect = stage.getBoundingClientRect()
+    zoomBy(e.deltaY < 0 ? 1.2 : 0.83, e.clientX - rect.left, e.clientY - rect.top)
+  }, { passive: false })
+
+  stage.addEventListener('pointerdown', e => {
+    stage.setPointerCapture(e.pointerId)
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pointers.size === 1) {
+      lastSingle = { x: e.clientX, y: e.clientY }
+      downPt = { x: e.clientX, y: e.clientY }
+      moved = false
+      const nodeEl = (e.target as Element | null)?.closest?.('[data-graph-deity]')
+      downNodeId = nodeEl?.getAttribute('data-graph-deity') || ''
+    } else if (pointers.size === 2) {
+      moved = true
+      downNodeId = ''
+      const [a, b] = [...pointers.values()]
+      startDist = Math.hypot(a.x - b.x, a.y - b.y) || 1
+      startScale = dgView.scale
+      const rect = stage.getBoundingClientRect()
+      startMid = { x: (a.x + b.x) / 2 - rect.left, y: (a.y + b.y) / 2 - rect.top }
+    }
+  })
+
+  stage.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId)) return
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pointers.size === 1 && lastSingle) {
+      const dx = e.clientX - lastSingle.x
+      const dy = e.clientY - lastSingle.y
+      if (downPt && Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 8) {
+        moved = true
+      }
+      dgView.x += dx
+      dgView.y += dy
+      lastSingle = { x: e.clientX, y: e.clientY }
+      clampAndApply(stage, canvas)
+    } else if (pointers.size === 2 && startMid) {
+      const [a, b] = [...pointers.values()]
+      const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1
+      const desired = Math.max(dgView.minScale, Math.min(dgView.maxScale, startScale * (dist / startDist)))
+      const ratio = desired / dgView.scale
+      dgView.x = startMid.x - (startMid.x - dgView.x) * ratio
+      dgView.y = startMid.y - (startMid.y - dgView.y) * ratio
+      dgView.scale = desired
+      clampAndApply(stage, canvas)
+    }
+  })
+
+  const endPtr = (e: PointerEvent) => {
+    const wasTap = pointers.size === 1 && !moved && e.type === 'pointerup'
+    pointers.delete(e.pointerId)
+    if (wasTap && downNodeId) {
+      onSelect(downNodeId)
+    }
+    if (pointers.size === 1) {
+      const p = [...pointers.values()][0]
+      lastSingle = { x: p.x, y: p.y }
+    } else {
+      lastSingle = null
+    }
+  }
+  stage.addEventListener('pointerup', endPtr)
+  stage.addEventListener('pointercancel', endPtr)
+
+  // Prevent document click handler from double-firing after drag
+  stage.addEventListener('click', e => {
+    if ((e.target as Element | null)?.closest?.('[data-graph-deity]')) {
+      e.stopPropagation()
+    }
+  })
+
+  const zoomInBtn = document.getElementById('dgZoomIn')
+  const zoomOutBtn = document.getElementById('dgZoomOut')
+  const zoomResetBtn = document.getElementById('dgZoomReset')
+  const fullBtn = document.getElementById('dgFullBtn')
+  if (zoomInBtn) zoomInBtn.onclick = () => zoomBy(1.32)
+  if (zoomOutBtn) zoomOutBtn.onclick = () => zoomBy(0.76)
+  if (zoomResetBtn) zoomResetBtn.onclick = () => resetView(focusId)
+  if (fullBtn) {
+    fullBtn.onclick = () => {
+      dgView.fullscreen = !dgView.fullscreen
+      shell.classList.toggle('fullscreen', dgView.fullscreen)
+      fullBtn.textContent = dgView.fullscreen ? 'Свернуть' : 'Крупно'
+      document.body.classList.toggle('viewing-map', dgView.fullscreen)
+      requestAnimationFrame(() => clampAndApply(stage, canvas))
+    }
+  }
 }

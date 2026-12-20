@@ -1,7 +1,7 @@
 import { fold } from './db'
 import { esc } from './constants'
 import { areaTemplatesSVG, combatDiagramSVG } from './diagrams'
-import { renderDeityGraphHTML } from './deityRelations'
+import { bindDeityGraphViewer, renderDeityGraphHTML } from './deityRelations'
 import { fitQuickRow } from './uiHelpers'
 import type { ReaderContext } from './readerContext'
 
@@ -38,6 +38,10 @@ export function renderDeities(ctx: ReaderContext): void {
         ctx.deityGraphSelected,
         ctx.deityGraphFilter
       )
+      bindDeityGraphViewer(ctx.deityGraphSelected, nextId => {
+        ctx.deityGraphSelected = nextId
+        renderDeities(ctx)
+      })
       return
     }
   }

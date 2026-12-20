@@ -8,7 +8,7 @@ const REF_TABS: readonly GrimoireState['refTab'][] = ['conditions', 'deities', '
 function isInteractiveSwipeZone(target: EventTarget | null): boolean {
   const el = target instanceof HTMLElement ? target : null
   if (!el) return false
-  if (el.closest('.map-stage, .results-wrap, input, textarea, select, [data-no-swipe]')) return true
+  if (el.closest('.map-stage, .dg-stage, .results-wrap, input, textarea, select, [data-no-swipe]')) return true
   let cur: HTMLElement | null = el
   while (cur && cur !== document.body) {
     if (cur.scrollWidth > cur.clientWidth + 6) {
@@ -38,7 +38,7 @@ function bindDialogSwipeDown(dialog: HTMLDialogElement): void {
   dialog.addEventListener('touchstart', (e: TouchEvent) => {
     if (!dialog.open || e.touches.length !== 1) return
     const target = e.target as HTMLElement | null
-    if (target?.closest('input, textarea, select, .map-stage')) return
+    if (target?.closest('input, textarea, select, .map-stage, .dg-stage')) return
     const onHead = !!target?.closest('.dialog-head, .sheet-handle')
     if (!onHead && dialog.scrollTop > 4) return
     startY = e.touches[0].clientY

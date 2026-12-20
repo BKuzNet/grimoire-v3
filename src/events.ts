@@ -1,6 +1,7 @@
 import { moveVisible } from './order'
 import { makeList } from './state'
 import { preserveScroll } from './uiHelpers'
+import { centerDeityGraphOn } from './deityRelations'
 import {
   animateDiceResult,
   animateMarkerResetWave,
@@ -312,6 +313,17 @@ function bindDocumentClicks(ctx: ReaderContext): void {
       return
     }
 
+    const cardArt = target.closest<HTMLElement>('article[data-key]')
+    if (cardArt && !target.closest('button, a, input, textarea, select, .marker-row, .fav-order-bar')) {
+      const key = cardArt.dataset.key || ''
+      const kind = cardArt.dataset.kind || ''
+      const sep = key.indexOf(':')
+      if (sep > 0 && kind && kind !== 'missing') {
+        void ctx.openDetail(key.slice(0, sep), key.slice(sep + 1), { sourceEl: cardArt })
+        return
+      }
+    }
+
     const lbBtn = target.closest<HTMLElement>('[data-lightbox-img]')
     if (lbBtn) {
       ctx.openArtLightbox(lbBtn.dataset.lightboxTitle || '', lbBtn.dataset.lightboxImg || '', lbBtn.dataset.lightboxNote || '', '', lbBtn)
@@ -522,9 +534,11 @@ function bindDocumentClicks(ctx: ReaderContext): void {
     const gDeity = target.closest<Element>('[data-graph-deity]')
     if (gDeity) {
       const nextId = gDeity.getAttribute('data-graph-deity') || ''
+      const shouldCenter = gDeity.getAttribute('data-graph-center') === '1'
       if (nextId) {
         ctx.deityGraphSelected = nextId
         ctx.renderDeities()
+        if (shouldCenter) requestAnimationFrame(() => centerDeityGraphOn(nextId))
       }
       return
     }

@@ -78,38 +78,52 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     applyMapTransform()
   }
 
-  function renderLocationCard(): void {
-    const card = getEl('mapLocCard')
-    if (!card) return
+  function renderLocationPopup(openDialog: boolean): void {
+    const dlg = getEl('mapLocDialog') as HTMLDialogElement | null
+    const kindEl = getEl('mapLocKind')
+    const bodyEl = getEl('mapLocBody')
+    const focusBtn = getEl('mapLocFocusBtn')
+    const pill = getEl('mapLocPill')
     const loc = MAP_LOCATIONS.find(x => x.id === mapState.selectedId)
+
     if (!loc) {
-      card.hidden = true
+      if (dlg?.open) dlg.close()
+      if (pill) pill.hidden = true
       return
     }
-    card.hidden = false
-    card.innerHTML = `
-     <div class="map-loc-head">
-      <div>
-       <div class="eyebrow">${esc(loc.kind)}</div>
-       <h4>${esc(loc.name)}</h4>
-      </div>
-      <div class="map-loc-actions">
-       <button type="button" id="mapLocFocusBtn">Приблизить</button>
-       <button type="button" class="btn-icon" id="mapLocCloseBtn" aria-label="Закрыть описание места">×</button>
-      </div>
-     </div>
-     <p class="map-loc-desc">${esc(loc.description)}</p>
-     <p class="tiny muted map-loc-note">${esc(loc.mapNote)}</p>`
-    const closeBtn = getEl('mapLocCloseBtn')
-    if (closeBtn) closeBtn.onclick = () => selectLocation('')
-    const focusBtn = getEl('mapLocFocusBtn')
-    if (focusBtn) focusBtn.onclick = () => focusLocation(loc)
+
+    if (pill) {
+      pill.hidden = false
+      pill.innerHTML = `<button type="button" class="map-pill-open" id="mapPillOpen"><span>${esc(loc.name)}</span><small>Описание</small></button><button type="button" class="map-pill-close" id="mapPillClose" aria-label="Снять выделение">×</button>`
+      const openBtn = getEl('mapPillOpen')
+      if (openBtn) openBtn.onclick = () => renderLocationPopup(true)
+      const clearBtn = getEl('mapPillClose')
+      if (clearBtn) clearBtn.onclick = () => selectLocation('', false)
+    }
+
+    if (kindEl) kindEl.textContent = loc.kind
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+       <h2 id="mapLocTitle" style="margin:0 0 12px">${esc(loc.name)}</h2>
+       <div class="detail-prose"><p>${esc(loc.description)}</p></div>
+       <div class="map-loc-callout"><strong>На карте:</strong> ${esc(loc.mapNote)}</div>`
+    }
+    if (focusBtn) {
+      focusBtn.onclick = () => {
+        if (dlg?.open) dlg.close()
+        focusLocation(loc)
+      }
+    }
+    if (openDialog && dlg && !dlg.open) {
+      dlg.showModal()
+      dlg.scrollTop = 0
+    }
   }
 
-  function selectLocation(id: string): void {
+  function selectLocation(id: string, openDialog = true): void {
     mapState.selectedId = id
     syncHotspotsLayer()
-    renderLocationCard()
+    renderLocationPopup(openDialog)
   }
 
   function findLocationAtClientPoint(clientX: number, clientY: number): MapLocation | null {
@@ -191,6 +205,7 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
       zoomMapBy(e.deltaY < 0 ? 1.22 : 0.82, e.clientX - rect.left, e.clientY - rect.top)
     }, { passive: false })
     stage.addEventListener('pointerdown', e => {
+      if ((e.target as HTMLElement | null)?.closest('#mapLocPill')) return
       stage.setPointerCapture(e.pointerId)
       mapState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (mapState.pointers.size === 1) {
@@ -235,7 +250,7 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
       mapState.pointers.delete(e.pointerId)
       if (wasTap) {
         const hit = findLocationAtClientPoint(e.clientX, e.clientY)
-        selectLocation(hit ? hit.id : '')
+        selectLocation(hit ? hit.id : '', !!hit)
       }
       if (mapState.pointers.size === 1) {
         const p = [...mapState.pointers.values()][0]

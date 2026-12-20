@@ -213,8 +213,8 @@ function ReferenceScreen() {
       <img id="mapImg" alt="Карта Пограничья" draggable="false"/>
       <svg id="mapHotspots" className="map-hotspots" aria-label="Места на карте"></svg>
      </div>
+     <div id="mapLocPill" className="map-loc-pill" hidden></div>
     </div>
-    <div id="mapLocCard" className="map-loc-card" hidden></div>
    </div>
    <div className="guide-section">
     <h3>Путеводитель по Приграничью</h3>
@@ -336,6 +336,24 @@ function CompareDialog() {
  </div>
  <div id="compareRollBar" className="roll-bar" hidden></div>
  <div id="compareBody" className="dialog-content"></div>
+</dialog>
+ )
+}
+
+function MapLocDialog() {
+ return (
+<dialog id="mapLocDialog" className="sheet map-loc-dialog" aria-labelledby="mapLocTitle">
+ <div className="sheet-handle" aria-hidden="true"></div>
+ <div className="dialog-head">
+  <div className="dialog-head-left">
+   <p className="dialog-head-title" id="mapLocKind"></p>
+  </div>
+  <div className="dialog-head-actions">
+   <button type="button" id="mapLocFocusBtn" style={{"minHeight": "36px", "padding": "5px 11px", "fontSize": "12px"}}>Приблизить</button>
+   <button type="button" className="btn-icon" data-close="mapLocDialog" aria-label="Закрыть описание места">×</button>
+  </div>
+ </div>
+ <div id="mapLocBody" className="dialog-content"></div>
 </dialog>
  )
 }
@@ -529,7 +547,7 @@ function InfoDialog({packages}:{packages:React.ReactNode}) {
  <div className="dialog-content form-stack">
   <div>
    <div className="eyebrow">Офлайн-справочник игрока</div>
-   <h2 style={{"marginBottom": "6px"}}>Гримуар 3.4.0</h2>
+   <h2 style={{"marginBottom": "6px"}}>Гримуар 3.4.1</h2>
    <p id="aboutCoverage" className="tiny muted" style={{"margin": "0"}}></p>
   </div>
   {packages}
@@ -578,6 +596,7 @@ export function Views({navigation,packages}:{navigation:React.ReactNode,packages
 <OmniDialog/>
 <BrowseDialog/>
 <CompareDialog/>
+<MapLocDialog/>
 <ArtLightbox/>
 <CatFilterSheet/>
 <EqFilterSheet/>
