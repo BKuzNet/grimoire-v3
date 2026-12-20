@@ -1,7 +1,7 @@
 import { fold } from './db'
 import { esc } from './constants'
 import { areaTemplatesSVG, combatDiagramSVG } from './diagrams'
-import { bindDeityGraphViewer, renderDeityGraphHTML } from './deityRelations'
+import { renderDeityRelationsViewHTML } from './deityRelations'
 import { fitQuickRow } from './uiHelpers'
 import type { ReaderContext } from './readerContext'
 
@@ -31,17 +31,18 @@ export function renderDeities(ctx: ReaderContext): void {
     cardsWrap.hidden = isGraph
     graphBox.hidden = !isGraph
     if (isGraph) {
-      graphBox.innerHTML = renderDeityGraphHTML(
-        data.deities,
+      graphBox.innerHTML = renderDeityRelationsViewHTML(
         ctx.deityById,
         ctx.assetUrl,
+        ctx.deityRelSubmode,
         ctx.deityGraphSelected,
-        ctx.deityGraphFilter
+        ctx.deityGraphFilter,
+        ctx.deityGraphHistory.length
       )
-      bindDeityGraphViewer(ctx.deityGraphSelected, nextId => {
-        ctx.deityGraphSelected = nextId
-        renderDeities(ctx)
-      })
+      const activeAv = graphBox.querySelector('.drel-avatar.is-active') as HTMLElement | null
+      if (activeAv) {
+        requestAnimationFrame(() => activeAv.scrollIntoView({ inline: 'center', block: 'nearest' }))
+      }
       return
     }
   }
@@ -288,8 +289,20 @@ export function renderReference(ctx: ReaderContext): void {
   else if (state.refTab === 'monsters') renderMonsters(ctx)
   else if (state.refTab === 'combat') renderCombat(ctx)
   else if (state.refTab === 'map') {
-    ctx.initMapViewer()
-    renderGuide(ctx)
-    requestAnimationFrame(ctx.resetMapView)
+    const seg = $('mapModeSeg')
+    if (seg) {
+      for (const b of seg.querySelectorAll('[data-map-mode]') as NodeListOf<HTMLButtonElement>) {
+        b.setAttribute('aria-pressed', String(b.dataset.mapMode === ctx.mapViewMode))
+      }
+    }
+    const isGuide = ctx.mapViewMode === 'guide'
+    if ($('mapViewWrap')) $('mapViewWrap').hidden = isGuide
+    if ($('guideViewWrap')) $('guideViewWrap').hidden = !isGuide
+    if (isGuide) {
+      renderGuide(ctx)
+    } else {
+      ctx.initMapViewer()
+      requestAnimationFrame(ctx.resetMapView)
+    }
   }
 }

@@ -312,12 +312,15 @@ function startStaticServer(dir) {
       await new Promise(r => setTimeout(r, 350));
       const m = document.getElementById('mapImg');
       if (m) await m.decode().catch(() => {});
+      const mapW = m?.naturalWidth || 0;
+      document.querySelector('[data-map-mode="guide"]')?.click();
+      await new Promise(r => setTimeout(r, 80));
       const guideCards = document.querySelectorAll('#guideStack .ref-card').length;
       const gInp = document.getElementById('guideSearch');
       gInp.value = 'Сайм'; gInp.dispatchEvent(new Event('input')); await new Promise(r=>setTimeout(r,120));
       const filteredGuide = document.querySelectorAll('#guideStack .ref-card').length;
       document.getElementById('guideSearchClear').click();
-      return { mapW: m?.naturalWidth || 0, guideCards, filteredGuide };
+      return { mapW, guideCards, filteredGuide };
     })()`);
     assert.equal(mapGuide.mapW, 2400);
     assert.equal(mapGuide.guideCards, 5, '5 Borderlands guide cards under map');

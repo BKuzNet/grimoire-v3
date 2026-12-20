@@ -1,5 +1,6 @@
 import { TRAP_LETHALITY_LABEL, esc, groupOf } from './constants'
 import { renderDeityRelationsBadges } from './deityRelations'
+import { formatEquipmentParagraphs, isEquipmentTextRedundant } from './equipmentUtils'
 import { animateConditionHero, animateDeityFlip, animateDetailSlide, animateLightboxFlyIn, animateTrapPulse } from './motion'
 import type { ReaderContext } from './readerContext'
 
@@ -144,16 +145,24 @@ export async function openDetail(
     crumb = 'Снаряжение · ' + e.category
     const baseEntry = full?.base ? data.equipment.find((x: any) => x.name === full.base) : null
     const rules = (full?.rules || []).filter((rid: string) => data.equipmentRules[rid])
+    const eqParas = formatEquipmentParagraphs(full?.paragraphs || [])
+    const hideSummary = isEquipmentTextRedundant(e.text, eqParas)
+    const renderEqPara = (p: string) => {
+      const m = p.match(/^([А-ЯЁA-Z][^.:;\n]{2,55}\s*\((?:Магическ(?:ое|ий|ая)|Особое|Пассивно|Реакция|Действие)\)\s*:)\s*(.+)$/)
+      return m
+        ? `<p><strong>${esc(m[1])}</strong> ${ctx.richEquipmentText(m[2])}</p>`
+        : `<p>${ctx.richEquipmentText(p)}</p>`
+    }
     html = `<div class="eyebrow">${esc(e.category)}</div>
      <h2 id="detailTitle">${esc(e.name)}</h2>
      ${multiListBtn ? `<div class="detail-actions">${multiListBtn}</div>` : ''}
      <dl class="facts">
       <div class="fact"><dt>Цена (ориентир)</dt><dd><strong>${esc(e.price)}</strong></dd></div>
       <div class="fact"><dt>Редкость</dt><dd>${esc(e.rarity)}</dd></div>
-      <div class="fact wide"><dt>Параметры</dt><dd>${ctx.richEquipmentText(e.text)}</dd></div>
+      ${hideSummary ? '' : `<div class="fact wide"><dt>Параметры</dt><dd>${ctx.richEquipmentText(e.text)}</dd></div>`}
      </dl>
      <div class="detail-prose">
-      ${(full?.paragraphs || []).map((p: string) => `<p>${ctx.richEquipmentText(p)}</p>`).join('')}
+      ${eqParas.map(renderEqPara).join('')}
       ${full?.stats ? `<p class="stat-line">${ctx.richEquipmentText(full.stats)}</p>` : ''}
       ${baseEntry ? `<p>Базовый предмет: <button type="button" class="term-link" data-open-kind="equip" data-open-id="${esc(baseEntry.id)}">${esc(baseEntry.name)}</button></p>` : ''}
      </div>

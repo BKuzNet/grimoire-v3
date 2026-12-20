@@ -10,7 +10,7 @@ const JSZip = require('jszip')
   const zip = await JSZip.loadAsync(fs.readFileSync('private/Shadow-RU.gpack'), { checkCRC32: true })
   const manifest = JSON.parse(await zip.file('manifest.json').async('string'))
   const ref = JSON.parse(await zip.file('ru/reference.json').async('string'))
-  assert.equal(manifest.version, '1.5.0', 'Pack version is 1.5.0')
+  assert.equal(manifest.version, '1.5.1', 'Pack version is 1.5.1')
   assert.equal(manifest.minAppVersion, '3.4.0', 'minAppVersion is 3.4.0')
   assert.equal(ref.traps.length, 60)
   for (const t of ref.traps) {
@@ -49,9 +49,9 @@ const JSZip = require('jszip')
     await p.reload()
     await p.waitForSelector('html[data-ready]', { timeout: 30000 })
 
-    // Verify pack upgraded to 1.5.0 & favorite preserved
+    // Verify pack upgraded to 1.5.1 & favorite preserved
     await p.click('#infoBtn')
-    assert.match(await p.innerText('#packChoice'), /1\.5\.0/, 'Auto-upgraded pack to 1.5.0')
+    assert.match(await p.innerText('#packChoice'), /1\.5\.1/, 'Auto-upgraded pack to 1.5.1')
     await p.locator('#infoDialog [data-close="infoDialog"]').click()
     assert.equal((await p.innerText('#navFavBadge')).trim(), '1', 'Favorite preserved across 3.3.0 -> 3.4.0')
 
@@ -94,36 +94,42 @@ const JSZip = require('jszip')
     assert.equal((await p.innerText('#artLightboxPos')).trim(), '1 / 332')
     await p.locator('#artLightbox [data-close="artLightbox"]').click()
 
-    // 6. Deities Relations & Feuds interactive graph (large portraits + zoom/pan) + dossier badges
+    // 6. Deities Relations & Feuds (By Deity rail + All Pairs feed + Back history + dossier badges)
     await p.click('[data-ref-tab="deities"]')
     await p.click('[data-deity-mode="graph"]')
-    await p.waitForSelector('#deityGraphBox svg.dg-svg')
-    assert.equal(await p.locator('#deityGraphBox .dg-node').count(), 25, '25 deity nodes rendered in pantheon graph')
-    // Verify portraits are large (>= 48 CSS px) and zoom in button enlarges them further
-    const portraitBefore = await p.locator('#dgCanvas .dg-node.is-focus circle').first().evaluate(el => el.getBoundingClientRect().width)
-    assert.ok(portraitBefore >= 48, 'Focused deity portrait is large on mobile: ' + portraitBefore)
-    await p.click('#dgZoomIn')
-    const portraitAfter = await p.locator('#dgCanvas .dg-node.is-focus circle').first().evaluate(el => el.getBoundingClientRect().width)
-    assert.ok(portraitAfter > portraitBefore * 1.15, 'Zoom-in button enlarges deity portraits')
-    // Tap Sister Moon directly on the interactive zoomable canvas
-    await p.click('#dgZoomReset')
-    const moonPt = await p.evaluate(() => {
-      const el = document.querySelector('#dgCanvas .dg-node[data-graph-deity="deity07"] circle')
-      const r = el.getBoundingClientRect()
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
-    })
-    await p.mouse.click(moonPt.x, moonPt.y)
+    await p.waitForSelector('#deityGraphBox .drel-rail')
+    assert.equal(await p.locator('#deityGraphBox .drel-avatar').count(), 25, '25 deity portraits in large avatar rail')
+    // Tap Sister Moon in the portrait rail
+    await p.locator('#deityGraphBox .drel-avatar[data-graph-deity="deity07"]').click()
     assert.match(await p.innerText('#deityGraphBox .dg-focus-card h3'), /Сестра-Луна/)
     await p.click('[data-graph-filter="enemy"]')
     assert.match(await p.innerText('#deityGraphBox .dg-focus-card'), /Отец-Небо/)
+    // Jump to Sky Father via relation card and step back via history
+    await p.locator('#deityGraphBox .drel-rel-card[data-graph-deity="deity08"]').click()
+    assert.match(await p.innerText('#deityGraphBox .dg-focus-card h3'), /Отец-Небо/)
+    await p.click('[data-rel-back]')
+    assert.match(await p.innerText('#deityGraphBox .dg-focus-card h3'), /Сестра-Луна/)
+    // Switch to All Pairs feed
+    await p.click('[data-graph-filter=""]')
+    await p.click('[data-rel-submode="allPairs"]')
+    assert.equal(await p.locator('#deityGraphBox .drel-pair').count(), 36, 'All 36 deity relation pairs shown in feed')
+    await p.locator('#deityGraphBox .drel-pair-god[data-graph-deity="deity07"]').first().click()
+    assert.match(await p.innerText('#deityGraphBox .dg-focus-card h3'), /Сестра-Луна/)
     await p.locator('#deityGraphBox .dg-focus-card [data-open-kind="deity"]').click()
     await p.waitForSelector('#detailDialog[open]')
     assert.ok(await p.locator('#detailBody .deity-rel-chip').count() >= 3, 'Deity dossier renders interactive relation chips')
     await p.locator('#detailDialog [data-close="detailDialog"]').click()
     await p.click('[data-deity-mode="cards"]')
 
-    // 7. Interactive Borderlands Map: tap location -> highlight icon bounds + open POPUP dialog
+    // 7. Split Map & Borderlands Guide + Interactive Map popup
     await p.click('[data-ref-tab="map"]')
+    assert.equal(await p.locator('#mapViewWrap').isVisible(), true, 'Map view visible by default')
+    assert.equal(await p.locator('#guideViewWrap').isVisible(), false, 'Guide cleanly separated from map')
+    await p.click('[data-map-mode="guide"]')
+    assert.equal(await p.locator('#mapViewWrap').isVisible(), false, 'Map hidden in Guide mode')
+    assert.equal(await p.locator('#guideViewWrap').isVisible(), true, 'Guide visible in Guide mode')
+    assert.ok((await p.locator('#guideStack .ref-card').count()) >= 1, 'Guide cards rendered')
+    await p.click('[data-map-mode="map"]')
     await p.waitForFunction(() => {
       const img = document.getElementById('mapImg')
       return img && img.complete && img.naturalWidth > 0 && document.querySelectorAll('#mapHotspots .map-zone').length === 45
@@ -148,6 +154,18 @@ const JSZip = require('jszip')
     await p.waitForSelector('#mapLocDialog[open]')
     await p.locator('#mapLocDialog [data-close="mapLocDialog"]').click()
     assert.equal(await p.locator('#mapLocDialog[open]').count(), 0, 'Map popup dialog closed cleanly')
+
+    // 7b. Equipment deduplication: "Амулет сияния" text appears ONCE, relic talents split into paragraphs
+    await p.click('.bottom-nav [data-nav="equipment"]')
+    await p.fill('#eqSearch', 'Амулет сияния')
+    await p.locator('#eqGrid [data-key="equip:dc5d0eeeafde"]').click()
+    await p.waitForSelector('#detailDialog[open]')
+    const amuletText = await p.innerText('#detailBody')
+    const amuletHits = amuletText.split('Питание солнцем').length - 1
+    assert.equal(amuletHits, 1, 'Амулет сияния description must NOT duplicate')
+    assert.equal(await p.locator('#detailBody .detail-prose p').count() >= 4, true, 'Relic talents split into readable paragraphs')
+    await p.locator('#detailDialog [data-close="detailDialog"]').click()
+    await p.click('#eqSearchClear')
 
     // 8. Conflict-free gestures: body swipe does NOT flip tabs; bottom-nav swipe DOES switch tabs
     await p.click('.bottom-nav [data-nav="catalog"]')

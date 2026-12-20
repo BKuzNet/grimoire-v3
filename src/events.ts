@@ -1,7 +1,6 @@
 import { moveVisible } from './order'
 import { makeList } from './state'
 import { preserveScroll } from './uiHelpers'
-import { centerDeityGraphOn } from './deityRelations'
 import {
   animateDiceResult,
   animateMarkerResetWave,
@@ -192,6 +191,7 @@ function bindDocumentClicks(ctx: ReaderContext): void {
     if (omniGuide) {
       $('omniDialog').close()
       ctx.state.refFilters.guideSearch = ''
+      ctx.mapViewMode = 'guide'
       ctx.state.refTab = 'map'
       ctx.switchTab('reference')
       setTimeout(() => $(omniGuide.dataset.omniGuideCard || '')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 40)
@@ -522,6 +522,15 @@ function bindDocumentClicks(ctx: ReaderContext): void {
       if (changed) animateTabEnter($('ref-' + next))
       return
     }
+    const mapMode = target.closest<HTMLElement>('[data-map-mode]')
+    if (mapMode) {
+      const nextMode = mapMode.dataset.mapMode === 'guide' ? 'guide' : 'map'
+      if (ctx.mapViewMode !== nextMode) {
+        ctx.mapViewMode = nextMode
+        ctx.renderReference()
+      }
+      return
+    }
     const dm = target.closest<HTMLElement>('[data-deity-mode]')
     if (dm) {
       const nextMode = dm.dataset.deityMode === 'graph' ? 'graph' : 'cards'
@@ -531,14 +540,35 @@ function bindDocumentClicks(ctx: ReaderContext): void {
       }
       return
     }
+    const relSub = target.closest<HTMLElement>('[data-rel-submode]')
+    if (relSub) {
+      const nextSub = relSub.dataset.relSubmode === 'allPairs' ? 'allPairs' : 'byDeity'
+      if (ctx.deityRelSubmode !== nextSub) {
+        ctx.deityRelSubmode = nextSub
+        ctx.renderDeities()
+      }
+      return
+    }
+    if (target.closest('[data-rel-back]')) {
+      const prev = ctx.deityGraphHistory.pop()
+      if (prev) {
+        ctx.deityGraphSelected = prev
+        ctx.renderDeities()
+      }
+      return
+    }
     const gDeity = target.closest<Element>('[data-graph-deity]')
     if (gDeity) {
       const nextId = gDeity.getAttribute('data-graph-deity') || ''
-      const shouldCenter = gDeity.getAttribute('data-graph-center') === '1'
+      const switchByDeity = gDeity.getAttribute('data-switch-bydeity') === '1'
       if (nextId) {
+        if (ctx.deityGraphSelected && ctx.deityGraphSelected !== nextId) {
+          ctx.deityGraphHistory.push(ctx.deityGraphSelected)
+          if (ctx.deityGraphHistory.length > 20) ctx.deityGraphHistory.shift()
+        }
         ctx.deityGraphSelected = nextId
+        if (switchByDeity) ctx.deityRelSubmode = 'byDeity'
         ctx.renderDeities()
-        if (shouldCenter) requestAnimationFrame(() => centerDeityGraphOn(nextId))
       }
       return
     }

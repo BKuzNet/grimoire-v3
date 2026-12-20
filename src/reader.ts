@@ -202,8 +202,11 @@ export function boot(reader: Reader): void {
     lightboxGallery: [],
     lightboxIndex: -1,
     deityViewMode: 'cards',
+    deityRelSubmode: 'byDeity',
     deityGraphSelected: 'deity01',
+    deityGraphHistory: [],
     deityGraphFilter: '',
+    mapViewMode: 'map',
     combatRendered: false,
     requestSerial: 0,
 

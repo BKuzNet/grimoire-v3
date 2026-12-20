@@ -197,35 +197,44 @@ function ReferenceScreen() {
 
   
   <div id="ref-map" hidden>
-   <div className="map-shell">
-    <div className="map-toolbar">
-     <span className="tiny muted">Тапните по месту на карте · тяните и приближайте пальцами</span>
-     <div className="map-controls">
-      <button type="button" id="mapHintsBtn" aria-pressed="false">Места</button>
-      <button type="button" id="mapZoomOut" aria-label="Уменьшить карту">−</button>
-      <button type="button" id="mapZoomReset">Сброс</button>
-      <button type="button" id="mapZoomIn" aria-label="Увеличить карту">+</button>
-      <button type="button" id="mapFullBtn">Крупно</button>
-     </div>
-    </div>
-    <div id="mapStage" className="map-stage" aria-label="Интерактивная карта Пограничья">
-     <div id="mapCanvas" className="map-canvas">
-      <img id="mapImg" alt="Карта Пограничья" draggable="false"/>
-      <svg id="mapHotspots" className="map-hotspots" aria-label="Места на карте"></svg>
-     </div>
-     <div id="mapLocPill" className="map-loc-pill" hidden></div>
+   <div className="deity-mode-bar">
+    <div id="mapModeSeg" className="deity-mode-seg" role="group" aria-label="Карта и путеводитель">
+     <button type="button" data-map-mode="map" aria-pressed="true">Карта</button>
+     <button type="button" data-map-mode="guide" aria-pressed="false">Путеводитель</button>
     </div>
    </div>
-   <div className="guide-section">
-    <h3>Путеводитель по Приграничью</h3>
-    <div className="search-bar">
-     <div className="search-field">
-      <svg className="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-      <input id="guideSearch" type="search" maxLength={100} placeholder="Дороги, города, ведьмы, климат..." aria-label="Поиск по путеводителю"/>
-      <button type="button" className="search-clear" id="guideSearchClear" aria-label="Очистить поиск" hidden>×</button>
+   <div id="mapViewWrap">
+    <div className="map-shell">
+     <div className="map-toolbar">
+      <span className="tiny muted">Тапните по месту на карте · тяните и приближайте пальцами</span>
+      <div className="map-controls">
+       <button type="button" id="mapHintsBtn" aria-pressed="false">Места</button>
+       <button type="button" id="mapZoomOut" aria-label="Уменьшить карту">−</button>
+       <button type="button" id="mapZoomReset">Сброс</button>
+       <button type="button" id="mapZoomIn" aria-label="Увеличить карту">+</button>
+       <button type="button" id="mapFullBtn">Крупно</button>
+      </div>
+     </div>
+     <div id="mapStage" className="map-stage" aria-label="Интерактивная карта Пограничья">
+      <div id="mapCanvas" className="map-canvas">
+       <img id="mapImg" alt="Карта Пограничья" draggable="false"/>
+       <svg id="mapHotspots" className="map-hotspots" aria-label="Места на карте"></svg>
+      </div>
+      <div id="mapLocPill" className="map-loc-pill" hidden></div>
      </div>
     </div>
-    <div id="guideStack" className="ref-stack"></div>
+   </div>
+   <div id="guideViewWrap" hidden>
+    <div className="guide-section" style={{"marginTop": "0"}}>
+     <div className="search-bar">
+      <div className="search-field">
+       <svg className="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+       <input id="guideSearch" type="search" maxLength={100} placeholder="Дороги, города, ведьмы, климат..." aria-label="Поиск по путеводителю"/>
+       <button type="button" className="search-clear" id="guideSearchClear" aria-label="Очистить поиск" hidden>×</button>
+      </div>
+     </div>
+     <div id="guideStack" className="ref-stack"></div>
+    </div>
    </div>
   </div>
  </section>
@@ -547,7 +556,7 @@ function InfoDialog({packages}:{packages:React.ReactNode}) {
  <div className="dialog-content form-stack">
   <div>
    <div className="eyebrow">Офлайн-справочник игрока</div>
-   <h2 style={{"marginBottom": "6px"}}>Гримуар 3.4.2</h2>
+   <h2 style={{"marginBottom": "6px"}}>Гримуар 3.4.3</h2>
    <p id="aboutCoverage" className="tiny muted" style={{"margin": "0"}}></p>
   </div>
   {packages}

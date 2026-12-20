@@ -54,6 +54,40 @@ export function expandReq(text: unknown): string {
   return String(text || '').replace(/(^|[\s;,(])([СЛИВ])\s*(\d+)/g, (_, b: string, a: string, v: string) => b + (REQ_LABELS[a] || a) + ' ' + v)
 }
 
+function normEqCompare(s: string): string {
+  return (s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+}
+
+export function isEquipmentTextRedundant(text: string, paragraphs: readonly string[] = []): boolean {
+  const t = normEqCompare(text)
+  if (!t || !paragraphs.length) return false
+  const joined = normEqCompare(paragraphs.join(' '))
+  if (!joined) return false
+  if (t === joined || joined.includes(t)) return true
+  const tw = t.split(' ').filter(w => w.length > 2)
+  if (tw.length >= 6) {
+    const jw = new Set(joined.split(' ').filter(w => w.length > 2))
+    const hit = tw.filter(w => jw.has(w)).length
+    if (hit / tw.length >= 0.85) return true
+  }
+  return false
+}
+
+export function formatEquipmentParagraphs(paragraphs: readonly string[] = []): string[] {
+  const out: string[] = []
+  for (const raw of paragraphs) {
+    const text = (raw || '').trim()
+    if (!text) continue
+    // Split dense relic blocks before named properties like "Питание солнцем (Магическое):"
+    const parts = text.split(/(?<=[.!?])\s+(?=[А-ЯЁA-Z][^.:;\n]{2,55}\s*\((?:Магическ(?:ое|ий|ая)|Особое|Пассивно|Реакция|Действие)\)\s*:)/)
+    for (const part of parts) {
+      const clean = part.trim()
+      if (clean) out.push(clean)
+    }
+  }
+  return out
+}
+
 export function buildEquipmentIndexes(
   allEquipment: EquipmentEntry[],
   equipmentFull: Record<string, EquipmentFullEntry | undefined>

@@ -1,7 +1,7 @@
 import type { Reader } from './db'
 import type { GrimoireState, FavoriteList } from './state'
 import type { ProgressionEntry, RuleEntry } from './indexes'
-import type { RelationKind } from './deityRelations'
+import type { DeityRelSubmode, RelationKind } from './deityRelations'
 
 export interface DetailRef {
   kind: string
@@ -133,8 +133,11 @@ export interface ReaderContext {
   lightboxGallery: string[]
   lightboxIndex: number
   deityViewMode: 'cards' | 'graph'
+  deityRelSubmode: DeityRelSubmode
   deityGraphSelected: string
+  deityGraphHistory: string[]
   deityGraphFilter: '' | RelationKind
+  mapViewMode: 'map' | 'guide'
   combatRendered: boolean
   requestSerial: number
 

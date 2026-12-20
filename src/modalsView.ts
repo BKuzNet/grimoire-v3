@@ -1,5 +1,6 @@
 import { fold } from './db'
 import { TRAP_LETHALITY_LABEL, esc, groupOf } from './constants'
+import { formatEquipmentParagraphs, isEquipmentTextRedundant } from './equipmentUtils'
 import type { DetailRef, ReaderContext } from './readerContext'
 
 export function openOmniSearch(ctx: ReaderContext, initial = ''): void {
@@ -274,6 +275,8 @@ export function renderCompareColumn(ctx: ReaderContext, slot: DetailRef | null):
     const e = ctx.eqById.get(id)
     const full = ctx.data.equipmentFull[id]
     if (!e) return ''
+    const eqParas = formatEquipmentParagraphs(full?.paragraphs || [])
+    const hideSummary = isEquipmentTextRedundant(e.text, eqParas)
     return `<div class="compare-col">
      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
       <div><div class="eyebrow">${esc(e.category)}</div><h3>${esc(e.name)}</h3></div>
@@ -282,9 +285,9 @@ export function renderCompareColumn(ctx: ReaderContext, slot: DetailRef | null):
      <dl class="facts">
       <div class="fact"><dt>Цена</dt><dd><strong>${esc(e.price)}</strong></dd></div>
       <div class="fact"><dt>Редкость</dt><dd>${esc(e.rarity)}</dd></div>
-      <div class="fact wide"><dt>Параметры</dt><dd>${ctx.richEquipmentText(e.text)}</dd></div>
+      ${hideSummary ? '' : `<div class="fact wide"><dt>Параметры</dt><dd>${ctx.richEquipmentText(e.text)}</dd></div>`}
      </dl>
-     <div class="detail-prose">${(full?.paragraphs || []).map((p: string) => `<p>${ctx.richEquipmentText(p)}</p>`).join('')}</div>
+     <div class="detail-prose">${eqParas.map((p: string) => `<p>${ctx.richEquipmentText(p)}</p>`).join('')}</div>
     </div>`
   }
   if (kind === 'cond') {

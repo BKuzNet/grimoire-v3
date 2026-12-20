@@ -1,5 +1,5 @@
 import { TRAP_LETHALITY_LABEL, groupOf } from './constants'
-import { expandReq } from './equipmentUtils'
+import { expandReq, formatEquipmentParagraphs, isEquipmentTextRedundant } from './equipmentUtils'
 import type { FavoriteList } from './state'
 
 export interface PlainCopyContext {
@@ -36,11 +36,13 @@ export function buildPlainCopyText(kind: string, id: string, ctx: PlainCopyConte
     const e = ctx.eqById.get(id)
     const full = ctx.equipmentFull[id]
     if (!e) return ''
+    const eqParas = formatEquipmentParagraphs(full?.paragraphs || [])
+    const summaryLine = isEquipmentTextRedundant(e.text, eqParas) ? '' : expandReq(e.text)
     return [
       e.name,
       `${e.category} · ${e.price} · ${e.rarity}`,
-      expandReq(e.text),
-      ...(full?.paragraphs || []),
+      summaryLine,
+      ...eqParas,
       '',
       `Источник: ${e.source || ctx.packName}, ${e.reference || 'с. ' + e.page}`
     ].filter(Boolean).join('\n')
