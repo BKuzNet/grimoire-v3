@@ -1,5 +1,5 @@
 {
-  "name":"grimoire-v3","private":true,"version":"3.5.0","type":"module",
+  "name":"grimoire-v3","private":true,"version":"3.5.1","type":"module",
   "scripts":{
     "pack":"node tools/pack.mjs",
     "build":"node tools/build.mjs",

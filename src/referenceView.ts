@@ -1,7 +1,7 @@
 import { fold } from './db'
 import { esc } from './constants'
 import { areaTemplatesSVG, combatDiagramSVG } from './diagrams'
-import { renderPantheonPairsModalHTML } from './deityRelations'
+import { DEITY_EDGES, renderPantheonPairsModalHTML } from './deityRelations'
 import { fitQuickRow } from './uiHelpers'
 import type { ReaderContext } from './readerContext'
 
@@ -27,7 +27,16 @@ export function renderDeities(ctx: ReaderContext): void {
     b.setAttribute('aria-pressed', String(b.dataset.deityGroup === grp))
   }
   const rows = data.deities.filter((d: any) => (!grp || d.faithGroup === grp) && (!words.length || words.every(w => (deitySearch.get(d.id) || '').includes(w))))
+  if (q) {
+    rows.sort((a: any, b: any) => {
+      const an = fold(a.name), bn = fold(b.name)
+      const ar = an === q ? 0 : an.startsWith(q) ? 1 : words.every(w => an.includes(w)) ? 2 : 3
+      const br = bn === q ? 0 : bn.startsWith(q) ? 1 : words.every(w => bn.includes(w)) ? 2 : 3
+      return (ar - br) || (a.num - b.num)
+    })
+  }
   $('deityCount').textContent = `Показано: ${rows.length} из ${data.deities.length}`
+  if ($('deityRelationsBtn')) $('deityRelationsBtn').textContent = `Связи пантеона (${DEITY_EDGES.length})`
   ctx.grids.deity({ items: rows.map((r: any) => ctx.card('deity', r)) })
   requestAnimationFrame(() => fitQuickRow($('deityGroups')))
 }

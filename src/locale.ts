@@ -1,8 +1,8 @@
 // Legacy controls retain their canonical filter values. Translate presentation only.
 const pairs=`Гримуар|Grimoire
-Гримуар 3.5.0|Grimoire 3.5.0
+Гримуар 3.5.1|Grimoire 3.5.1
 Мир|World
-Связи пантеона (36)|Pantheon relations (36)
+Связи пантеона (59)|Pantheon relations (59)
 Связи и вражда пантеона|Pantheon relations & feuds
 О божестве|About deity
 Отметки|Uses

@@ -216,6 +216,7 @@ export async function openDetail(
       <button type="button" role="tab" data-deity-tab="relations" aria-pressed="false">Связи (${rels.length})</button>
      </div>` : ''}
      <div id="deityTabAbout">
+      ${Array.isArray(d.lore) && d.lore.length ? `<div class="deity-lore detail-prose">${d.lore.map((p: string) => `<p>${ctx.richDeityRelations(p, d.id, false)}</p>`).join('')}</div>` : ''}
       <div class="dossier-grid">
        <div class="dossier-block"><h4>Кто почитает и где искать</h4><p>${esc(d.worshipers)}</p></div>
        <div class="dossier-block"><h4>Культы и служители</h4><p>${esc(d.cults)}</p></div>

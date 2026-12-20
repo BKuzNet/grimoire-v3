@@ -149,7 +149,7 @@ function ReferenceScreen() {
    <div className="toolbar">
     <span id="deityCount" className="result-count" role="status"></span>
     <div className="toolbar-actions">
-     <button type="button" id="deityRelationsBtn">Связи пантеона (36)</button>
+     <button type="button" id="deityRelationsBtn">Связи пантеона (59)</button>
     </div>
    </div>
    <div id="deityGrid" className="deity-grid"></div>
@@ -568,7 +568,7 @@ function InfoDialog({packages}:{packages:React.ReactNode}) {
  <div className="dialog-content form-stack">
   <div>
    <div className="eyebrow">Офлайн-справочник игрока</div>
-   <h2 style={{"marginBottom": "6px"}}>Гримуар 3.5.0</h2>
+   <h2 style={{"marginBottom": "6px"}}>Гримуар 3.5.1</h2>
    <p id="aboutCoverage" className="tiny muted" style={{"margin": "0"}}></p>
   </div>
   {packages}

@@ -10,7 +10,11 @@ const JSZip = require('jszip')
   const zip = await JSZip.loadAsync(fs.readFileSync('private/Shadow-RU.gpack'), { checkCRC32: true })
   const manifest = JSON.parse(await zip.file('manifest.json').async('string'))
   const ref = JSON.parse(await zip.file('ru/reference.json').async('string'))
-  assert.equal(manifest.version, '1.5.1', 'Pack version is 1.5.1')
+  assert.equal(manifest.version, '1.6.0', 'Pack version is 1.6.0')
+  assert.equal(ref.deities.length, 27)
+  for (const d of ref.deities) {
+    assert.ok(Array.isArray(d.lore) && d.lore.length >= 3, 'Deity has expanded book lore: ' + d.id)
+  }
   assert.equal(manifest.minAppVersion, '3.4.0', 'minAppVersion is 3.4.0')
   assert.equal(ref.traps.length, 60)
   for (const t of ref.traps) {
@@ -49,9 +53,9 @@ const JSZip = require('jszip')
     await p.reload()
     await p.waitForSelector('html[data-ready]', { timeout: 30000 })
 
-    // Verify pack upgraded to 1.5.1 & favorite preserved
+    // Verify pack upgraded to 1.6.0 & favorite preserved
     await p.click('#infoBtn')
-    assert.match(await p.innerText('#packChoice'), /1\.5\.1/, 'Auto-upgraded pack to 1.5.1')
+    assert.match(await p.innerText('#packChoice'), /1\.6\.0/, 'Auto-upgraded pack to 1.6.0')
     await p.locator('#infoDialog [data-close="infoDialog"]').click()
     assert.equal((await p.innerText('#navFavBadge')).trim(), '1', 'Favorite preserved across 3.3.0 -> 3.4.0')
 
@@ -94,29 +98,41 @@ const JSZip = require('jszip')
     assert.equal((await p.innerText('#artLightboxPos')).trim(), '1 / 332')
     await p.locator('#artLightbox [data-close="artLightbox"]').click()
 
-    // 6. Merged Deities & Relations: mini counters on tarot cards, Relations tab inside dossier, Pantheon Pairs modal
+    // 6. Merged Deities & Relations: expanded book lore, verified 59 edges, Relations tab, Android Back after Cult Spells
     await p.click('[data-ref-tab="deities"]')
     assert.ok(await p.locator('#deityGrid .deity-rel-mini').count() >= 20, 'Deity tarot cards display relation mini-counters')
     // Open Pantheon Pairs modal via toolbar button
     await p.click('#deityRelationsBtn')
     await p.waitForSelector('#deityRelationsDialog[open]')
-    assert.equal(await p.locator('#deityRelationsBody .drel-pair').count(), 36, 'All 36 deity relation pairs shown in modal')
+    assert.equal(await p.locator('#deityRelationsBody .drel-pair').count(), 59, 'All 59 book-verified deity relation pairs shown in modal')
     await p.click('#deityRelationsBody [data-graph-filter="enemy"]')
-    assert.equal(await p.locator('#deityRelationsBody .drel-pair').count(), 14, 'Enemy filter shows 14 conflicts')
+    assert.equal(await p.locator('#deityRelationsBody .drel-pair').count(), 29, 'Enemy filter shows 29 conflicts')
     await p.click('#deityRelationsBody [data-graph-filter=""]')
     // Tap Sister Moon inside a pair -> closes modal and opens her Dossier
     await p.locator('#deityRelationsBody .drel-pair-god[data-pair-open-deity="deity07"]').first().click()
     await p.waitForSelector('#detailDialog[open]')
     assert.equal(await p.locator('#deityRelationsDialog[open]').count(), 0, 'Pairs modal closed on deity open')
     assert.match(await p.innerText('#detailTitle'), /Сестра-Луна/)
+    // Verify expanded book lore rendered inside About tab
+    assert.ok((await p.locator('#deityTabAbout .deity-lore p').count()) >= 3, 'Expanded book lore paragraphs rendered for Sister Moon')
     // Switch to Relations tab inside Sister Moon's dossier -> jump to Sky Father -> Back to Sister Moon
     await p.click('#detailBody [data-deity-tab="relations"]')
     assert.equal(await p.locator('#deityTabRelations').isVisible(), true, 'Relations tab visible inside dossier')
-    assert.ok(await p.locator('#deityTabRelations .drel-rel-card').count() >= 3, 'Large relation cards inside dossier')
+    assert.ok(await p.locator('#deityTabRelations .drel-rel-card').count() >= 10, 'All canonical relation cards shown for Sister Moon')
     await p.locator('#deityTabRelations .drel-rel-card[data-open-id="deity08"]').click()
     assert.match(await p.innerText('#detailTitle'), /Отец-Небо/)
     await p.click('#detailBackBtn')
     assert.match(await p.innerText('#detailTitle'), /Сестра-Луна/)
+    // Critical UX bug fix: tapping Cult Spells -> Android Back returns to Sister Moon dossier instead of exiting app!
+    await p.click('#detailBody [data-explore-tradition]')
+    await p.waitForSelector('#catActiveChips [data-nav-back]')
+    assert.equal(await p.getAttribute('.bottom-nav [data-nav="catalog"]', 'aria-pressed'), 'true', 'Switched to Catalog filtered by Sister Moon tradition')
+    assert.match(await p.innerText('#catActiveChips [data-nav-back]'), /Вернуться: Сестра-Луна/)
+    const backHandled = await p.evaluate(() => window.grimoireAndroidBack())
+    assert.equal(backHandled, true, 'Android Back MUST NOT exit app after jumping from Deity to Cult Spells')
+    await p.waitForSelector('#detailDialog[open]')
+    assert.equal(await p.getAttribute('.bottom-nav [data-nav="reference"]', 'aria-pressed'), 'true', 'Returned to Reference tab')
+    assert.match(await p.innerText('#detailTitle'), /Сестра-Луна/, 'Reopened Sister Moon dossier on Back')
     await p.locator('#detailDialog [data-close="detailDialog"]').click()
 
     // 6b. Verify space-saving UX: Catalog effects collapsed by default, empty Favorites hides filters

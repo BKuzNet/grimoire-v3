@@ -175,6 +175,7 @@ export function initBackupAndBridge(ctx: ReaderContext): {
       openDlg.close()
       return true
     }
+    if (ctx.popNavHistory()) return true
     if (ctx.state.tab !== 'catalog') {
       ctx.switchTab('catalog')
       return true

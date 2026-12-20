@@ -26,7 +26,7 @@ export function buildReferenceIndexes(data: any) {
   const deitySearch = new Map<string, string>(
     data.deities.map((d: any) => [
       d.id,
-      fold([d.name, d.epithets, d.domains, d.faithGroup, d.summary, d.worshipers, d.cults, d.symbols, d.appearance, d.relations].join(' '))
+      fold([d.name, d.epithets, d.domains, d.faithGroup, d.summary, ...(d.lore || []), d.worshipers, d.cults, d.symbols, d.appearance, d.relations].join(' '))
     ])
   )
   const ruleEntries: RuleEntry[] = [

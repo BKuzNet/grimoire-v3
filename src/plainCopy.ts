@@ -58,13 +58,14 @@ export function buildPlainCopyText(kind: string, id: string, ctx: PlainCopyConte
           d.name,
           `${d.epithets} (${d.domains})`,
           d.summary,
+          ...(d.lore || []),
           `Кто почитает: ${d.worshipers}`,
           `Культы: ${d.cults}`,
           `Символы: ${d.symbols}`,
           `Облик: ${d.appearance}`,
           `Связи: ${d.relations}`,
           `Источники: ${d.sourcePages}`
-        ].join('\n')
+        ].filter(Boolean).join('\n')
       : ''
   }
   if (kind === 'trap') {

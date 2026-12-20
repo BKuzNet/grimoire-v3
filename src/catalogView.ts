@@ -175,8 +175,12 @@ export function renderCatalogControls(ctx: ReaderContext): void {
   if (f.kind) chips.push(['kind', f.kind])
   if (f.rank) chips.push(['rank', f.rank === 'talent' ? 'Без ранга' : f.rank])
   if (f.source) chips.push(['source', f.source])
-  $('catActiveChips').hidden = !chips.length
-  $('catActiveChips').innerHTML = chips.map(([k, lbl]) =>
+  const navTop = ctx.navHistory.at(-1)
+  const returnChip = navTop
+    ? `<button type="button" class="active-chip is-return-chip" data-nav-back="1">← Вернуться${navTop.label ? ': ' + esc(navTop.label) : ''}</button>`
+    : ''
+  $('catActiveChips').hidden = !chips.length && !returnChip
+  $('catActiveChips').innerHTML = returnChip + chips.map(([k, lbl]) =>
     `<button type="button" class="active-chip" data-clear-cat="${k}">${esc(lbl)} <span>×</span></button>`
   ).join('')
 

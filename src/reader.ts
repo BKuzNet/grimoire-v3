@@ -196,6 +196,7 @@ export function boot(reader: Reader): void {
     tabScrolls: { catalog: 0, equipment: 0, reference: 0, favorites: 0 },
     favRemovedInline: new Map(),
     dialogStack: [],
+    navHistory: [],
     currentDetail: null,
     pendingImport: null,
     boonCount: 0,
@@ -257,6 +258,33 @@ export function boot(reader: Reader): void {
       ctx.renderCurrentTab()
       if (changed) animateTabEnter($('view-' + nextTab))
       window.scrollTo(0, ctx.tabScrolls[ctx.state.tab] || 0)
+    },
+    pushNavHistory: entry => {
+      ctx.navHistory.push(entry)
+      if (ctx.navHistory.length > 12) ctx.navHistory.shift()
+    },
+    popNavHistory: () => {
+      const prev = ctx.navHistory.pop()
+      if (!prev) return false
+      ctx.state.catFilters = {
+        ...prev.catFilters,
+        groups: [...prev.catFilters.groups],
+        actions: [...prev.catFilters.actions],
+        tags: [...prev.catFilters.tags]
+      }
+      ctx.state.refTab = prev.refTab
+      ctx.mapViewMode = prev.mapViewMode
+      ctx.save()
+      ctx.switchTab(prev.tab)
+      ctx.dialogStack = prev.dialogStack ? [...prev.dialogStack] : []
+      if (prev.reopenDetail) {
+        void ctx.openDetail(prev.reopenDetail.kind, prev.reopenDetail.id, {
+          pushHistory: false,
+          scrollTop: prev.reopenDetail.scrollTop,
+          slideDir: 'back'
+        })
+      }
+      return true
     },
     renderCurrentTab: () => {
       for (const b of document.querySelectorAll('[data-nav]') as NodeListOf<HTMLElement>) {

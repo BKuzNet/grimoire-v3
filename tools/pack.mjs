@@ -5,7 +5,7 @@ import crypto from 'node:crypto'
 import JSZip from 'jszip'
 const demo=process.argv.includes('--demo')
 const root=process.env.GRIMOIRE_SOURCE || '../tmp/grimoire_ux'
-const version=process.env.PACK_VERSION||(demo?'1.0.0':'1.5.1')
+const version=process.env.PACK_VERSION||(demo?'1.0.0':'1.6.0')
 const zip = new JSZip()
 const manifest={schemaVersion:1,minAppVersion:demo?'3.0.0':'3.4.0',packId:demo?'grimoire.demo':'shadow.weird-wizard',systemId:demo?'demo':'weird-wizard',version,
  name:demo?'Маяк на отмели · The Shoal Beacon':'Тень Странного Волшебника',
@@ -63,6 +63,10 @@ for(const locale of manifest.locales){
     for(const e of data.equipment){if(p304.equipmentPatches?.[e.id])Object.assign(e,p304.equipmentPatches[e.id])}
     for(const [id,fp] of Object.entries(p304.equipmentFullPatches||{})){if(data.equipmentFull[id])Object.assign(data.equipmentFull[id],fp)}
     for(const m of data.magicRules){if(p304.magicRulePatches?.[m.id])Object.assign(m,p304.magicRulePatches[m.id])}
+   }
+   if(fs.existsSync('private/deities-lore.json')){
+    const dl=JSON.parse(fs.readFileSync('private/deities-lore.json','utf8'))
+    for(const d of data.deities){if(dl[d.id])Object.assign(d,dl[d.id])}
    }
    const stable=Object.fromEntries(['records','equipment','conditions','deities'].map(k=>[k,Object.fromEntries(data[k].map(e=>[e.id,e.name]))]))
    fs.mkdirSync('private',{recursive:true})

@@ -12,6 +12,16 @@ export interface DialogStackEntry extends DetailRef {
   scrollTop: number
 }
 
+export interface NavHistoryEntry {
+  tab: GrimoireState['tab']
+  refTab: GrimoireState['refTab']
+  mapViewMode: 'map' | 'guide'
+  catFilters: GrimoireState['catFilters']
+  label: string
+  reopenDetail?: DialogStackEntry | null
+  dialogStack?: DialogStackEntry[]
+}
+
 export interface BrowseState {
   mode: 'paths' | 'traditions'
   tier: string
@@ -121,6 +131,7 @@ export interface ReaderContext {
   tabScrolls: Record<GrimoireState['tab'], number>
   favRemovedInline: Map<string, FavRemovedEntry>
   dialogStack: DialogStackEntry[]
+  navHistory: NavHistoryEntry[]
   currentDetail: DetailRef | null
   pendingImport: GrimoireState | null
   boonCount: number
@@ -142,6 +153,8 @@ export interface ReaderContext {
   syncWakeLock: () => Promise<void>
   applyAppearance: () => void
   switchTab: (nextTab: GrimoireState['tab']) => void
+  pushNavHistory: (entry: NavHistoryEntry) => void
+  popNavHistory: () => boolean
   renderCurrentTab: () => void
   renderCatalogControls: () => void
   renderCatalog: (resetLimit?: boolean) => void

@@ -14,7 +14,10 @@ import type { ReaderContext } from './readerContext'
 
 function bindHeaderEvents(ctx: ReaderContext): void {
   const { $ } = ctx
-  $('brandHome').onclick = () => ctx.switchTab('catalog')
+  $('brandHome').onclick = () => {
+    ctx.navHistory = []
+    ctx.switchTab('catalog')
+  }
   $('omniBtn').onclick = () => ctx.openOmniSearch()
   $('themeBtn').onclick = () => {
     ctx.state.theme = ctx.state.theme === 'dark' ? 'light' : 'dark'
@@ -139,7 +142,14 @@ function bindDocumentClicks(ctx: ReaderContext): void {
 
     const navBtn = target.closest<HTMLElement>('[data-nav]')
     if (navBtn) {
+      ctx.navHistory = []
       ctx.switchTab(navBtn.dataset.nav as any)
+      return
+    }
+
+    const navBack = target.closest<HTMLElement>('[data-nav-back]')
+    if (navBack) {
+      ctx.popNavHistory()
       return
     }
 
@@ -361,8 +371,32 @@ function bindDocumentClicks(ctx: ReaderContext): void {
     }
 
     // One-tap explore from detail dialog or browse dialog
+    const saveOriginForExplore = () => {
+      const dlg = $('detailDialog') as HTMLDialogElement | null
+      const reopenDetail = dlg?.open && ctx.currentDetail
+        ? { ...ctx.currentDetail, scrollTop: dlg.scrollTop || 0 }
+        : null
+      const label = reopenDetail
+        ? ctx.itemTitle(reopenDetail.kind + ':' + reopenDetail.id)
+        : (ctx.state.tab === 'reference' ? 'Памятка' : ctx.state.tab === 'favorites' ? 'Избранное' : '')
+      ctx.pushNavHistory({
+        tab: ctx.state.tab,
+        refTab: ctx.state.refTab,
+        mapViewMode: ctx.mapViewMode,
+        catFilters: {
+          ...ctx.state.catFilters,
+          groups: [...ctx.state.catFilters.groups],
+          actions: [...ctx.state.catFilters.actions],
+          tags: [...ctx.state.catFilters.tags]
+        },
+        label,
+        reopenDetail,
+        dialogStack: reopenDetail ? [...ctx.dialogStack] : []
+      })
+    }
     const expTrad = target.closest<HTMLElement>('[data-explore-tradition]')
     if (expTrad) {
+      saveOriginForExplore()
       $('detailDialog').close()
       $('browseDialog').close()
       ctx.state.catFilters = { ...ctx.defaultState().catFilters, tradition: expTrad.dataset.exploreTradition || '', sort: 'rank' }
@@ -372,6 +406,7 @@ function bindDocumentClicks(ctx: ReaderContext): void {
     }
     const expPath = target.closest<HTMLElement>('[data-explore-path]')
     if (expPath) {
+      saveOriginForExplore()
       $('detailDialog').close()
       $('browseDialog').close()
       ctx.state.catFilters = { ...ctx.defaultState().catFilters, path: expPath.dataset.explorePath || '', sort: 'rank' }
@@ -381,6 +416,7 @@ function bindDocumentClicks(ctx: ReaderContext): void {
     }
     const expAnc = target.closest<HTMLElement>('[data-explore-ancestry]')
     if (expAnc) {
+      saveOriginForExplore()
       $('detailDialog').close()
       $('browseDialog').close()
       ctx.state.catFilters = { ...ctx.defaultState().catFilters, ancestry: expAnc.dataset.exploreAncestry || '', sort: 'rank' }

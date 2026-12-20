@@ -15,7 +15,7 @@ const refSchema=z.looseObject({
  equipment:z.array(entity.extend({category:z.string(),text:z.string()})),equipmentFull:z.record(id,z.looseObject({paragraphs:words,rules:words.optional()})),
  equipmentRules:z.record(id,z.looseObject({name:z.string(),terms:words.optional(),paragraphs:words})),
  conditions:z.array(entity.extend({img:art,svg:z.string().max(5000),pattern:z.string().max(120),chips:words,text:z.string()})),
- deities:z.array(entity.extend({img:art})),
+ deities:z.array(entity.extend({img:art,lore:words.optional()})),
  traps:z.array(entity.extend({category:z.string(),categoryLabel:z.string(),lethality:z.string(),summary:z.string(),text:z.string(),img:art.optional(),source:z.string().optional(),bookPage:z.string().optional()})).default([]),
  monsters:z.array(entity.extend({img:art,description:z.string().optional(),source:z.string().optional()})).default([]),
  magicRules:z.array(entity.extend({text:z.string()})),combatCards:cards,survivalCards:cards,borderlandsGuide:cards,
