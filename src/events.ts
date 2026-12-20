@@ -510,6 +510,30 @@ function bindDocumentClicks(ctx: ReaderContext): void {
       if (changed) animateTabEnter($('ref-' + next))
       return
     }
+    const dm = target.closest<HTMLElement>('[data-deity-mode]')
+    if (dm) {
+      const nextMode = dm.dataset.deityMode === 'graph' ? 'graph' : 'cards'
+      if (ctx.deityViewMode !== nextMode) {
+        ctx.deityViewMode = nextMode
+        ctx.renderDeities()
+      }
+      return
+    }
+    const gDeity = target.closest<Element>('[data-graph-deity]')
+    if (gDeity) {
+      const nextId = gDeity.getAttribute('data-graph-deity') || ''
+      if (nextId) {
+        ctx.deityGraphSelected = nextId
+        ctx.renderDeities()
+      }
+      return
+    }
+    const gFilter = target.closest<HTMLElement>('[data-graph-filter]')
+    if (gFilter) {
+      ctx.deityGraphFilter = (gFilter.dataset.graphFilter || '') as any
+      ctx.renderDeities()
+      return
+    }
     const dg = target.closest<HTMLElement>('[data-deity-group]')
     if (dg) {
       preserveScroll(() => {
@@ -998,6 +1022,22 @@ function bindBackupEvents(ctx: ReaderContext): void {
 
 function bindGlobalShortcuts(ctx: ReaderContext): void {
   document.addEventListener('keydown', e => {
+    if (ctx.$('artLightbox')?.open && ctx.lightboxGallery.length > 1) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); ctx.stepLightboxGallery(-1); return }
+      if (e.key === 'ArrowRight') { e.preventDefault(); ctx.stepLightboxGallery(1); return }
+    }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof Element) {
+      const gDeity = e.target.closest('[data-graph-deity]')
+      if (gDeity) {
+        const nextId = gDeity.getAttribute('data-graph-deity') || ''
+        if (nextId) {
+          e.preventDefault()
+          ctx.deityGraphSelected = nextId
+          ctx.renderDeities()
+          return
+        }
+      }
+    }
     if ((e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
       if (document.querySelector('dialog[open]')) return
       e.preventDefault()

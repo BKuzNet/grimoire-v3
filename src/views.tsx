@@ -135,16 +135,25 @@ function ReferenceScreen() {
 
   
   <div id="ref-deities" hidden>
-   <div className="search-bar">
-    <div className="search-field">
-     <svg className="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-     <input id="deitySearch" type="search" maxLength={100} placeholder="Имя бога, символ, культ, сфера..." aria-label="Поиск божеств"/>
-     <button type="button" className="search-clear" id="deitySearchClear" aria-label="Очистить поиск" hidden>×</button>
+   <div className="deity-mode-bar">
+    <div className="seg-pair" id="deityModeSeg" role="group" aria-label="Вид раздела божеств">
+     <button type="button" data-deity-mode="cards" aria-pressed="true">Карты</button>
+     <button type="button" data-deity-mode="graph" aria-pressed="false">Связи и вражда</button>
     </div>
    </div>
-   <div id="deityGroups" className="quick-row" role="group" aria-label="Группы верований"></div>
-   <div className="toolbar"><span id="deityCount" className="result-count" role="status"></span></div>
-   <div id="deityGrid" className="deity-grid"></div>
+   <div id="deityCardsWrap">
+    <div className="search-bar">
+     <div className="search-field">
+      <svg className="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+      <input id="deitySearch" type="search" maxLength={100} placeholder="Имя бога, символ, культ, сфера..." aria-label="Поиск божеств"/>
+      <button type="button" className="search-clear" id="deitySearchClear" aria-label="Очистить поиск" hidden>×</button>
+     </div>
+    </div>
+    <div id="deityGroups" className="quick-row" role="group" aria-label="Группы верований"></div>
+    <div className="toolbar"><span id="deityCount" className="result-count" role="status"></span></div>
+    <div id="deityGrid" className="deity-grid"></div>
+   </div>
+   <div id="deityGraphBox" hidden></div>
   </div>
 
   <div id="ref-traps" hidden>
@@ -163,7 +172,7 @@ function ReferenceScreen() {
      <button type="button" className="btn-link" id="trapResetBtn" hidden>Сбросить</button>
     </div>
    </div>
-   <div id="trapGrid" className="grid"></div>
+   <div id="trapGrid" className="trap-grid"></div>
   </div>
 
   <div id="ref-monsters" hidden>
@@ -190,8 +199,9 @@ function ReferenceScreen() {
   <div id="ref-map" hidden>
    <div className="map-shell">
     <div className="map-toolbar">
-     <span className="tiny muted">Карта Пограничья · тяните и приближайте пальцами</span>
+     <span className="tiny muted">Тапните по месту на карте · тяните и приближайте пальцами</span>
      <div className="map-controls">
+      <button type="button" id="mapHintsBtn" aria-pressed="false">Места</button>
       <button type="button" id="mapZoomOut" aria-label="Уменьшить карту">−</button>
       <button type="button" id="mapZoomReset">Сброс</button>
       <button type="button" id="mapZoomIn" aria-label="Увеличить карту">+</button>
@@ -199,8 +209,12 @@ function ReferenceScreen() {
      </div>
     </div>
     <div id="mapStage" className="map-stage" aria-label="Интерактивная карта Пограничья">
-     <img id="mapImg" alt="Карта Пограничья" draggable="false"/>
+     <div id="mapCanvas" className="map-canvas">
+      <img id="mapImg" alt="Карта Пограничья" draggable="false"/>
+      <svg id="mapHotspots" className="map-hotspots" aria-label="Места на карте"></svg>
+     </div>
     </div>
+    <div id="mapLocCard" className="map-loc-card" hidden></div>
    </div>
    <div className="guide-section">
     <h3>Путеводитель по Приграничью</h3>
@@ -259,6 +273,7 @@ function FavoritesScreen() {
 function DetailDialog() {
  return (
 <dialog id="detailDialog" aria-labelledby="detailTitle">
+ <div className="sheet-handle" aria-hidden="true"></div>
  <div className="dialog-head">
   <div className="dialog-head-left">
    <button type="button" className="btn-link" id="detailBackBtn" hidden>← Назад</button>
@@ -338,6 +353,12 @@ function ArtLightbox() {
  </div>
  <div className="dialog-content">
   <img id="artLightboxImg" alt=""/>
+  <div id="artLightboxNav" className="lightbox-nav" hidden>
+   <button type="button" id="artLightboxPrev" aria-label="Предыдущий монстр">‹</button>
+   <span id="artLightboxPos"></span>
+   <button type="button" id="artLightboxNext" aria-label="Следующий монстр">›</button>
+  </div>
+  <div id="artLightboxDesc" className="lightbox-desc" hidden></div>
   <p id="artLightboxNote" className="tiny muted" style={{"margin": "10px 0 0"}}></p>
  </div>
 </dialog>
@@ -347,6 +368,7 @@ function ArtLightbox() {
 function CatFilterSheet() {
  return (
 <dialog id="catFilterSheet" className="sheet" aria-label="Фильтры каталога">
+ <div className="sheet-handle" aria-hidden="true"></div>
  <div className="dialog-head">
   <p className="dialog-head-title">Фильтры каталога</p>
   <button type="button" className="btn-icon" data-close="catFilterSheet" aria-label="Закрыть фильтры">×</button>
@@ -375,6 +397,7 @@ function CatFilterSheet() {
 function EqFilterSheet() {
  return (
 <dialog id="eqFilterSheet" className="sheet" aria-label="Фильтры снаряжения">
+ <div className="sheet-handle" aria-hidden="true"></div>
  <div className="dialog-head">
   <p className="dialog-head-title">Фильтры снаряжения</p>
   <button type="button" className="btn-icon" data-close="eqFilterSheet" aria-label="Закрыть фильтры">×</button>
@@ -506,7 +529,7 @@ function InfoDialog({packages}:{packages:React.ReactNode}) {
  <div className="dialog-content form-stack">
   <div>
    <div className="eyebrow">Офлайн-справочник игрока</div>
-   <h2 style={{"marginBottom": "6px"}}>Гримуар 3.3.0</h2>
+   <h2 style={{"marginBottom": "6px"}}>Гримуар 3.4.0</h2>
    <p id="aboutCoverage" className="tiny muted" style={{"margin": "0"}}></p>
   </div>
   {packages}

@@ -40,7 +40,7 @@ export function buildReferenceIndexes(data: any) {
     traps.map((t: any) => [t.id, fold([t.name, t.categoryLabel, t.lethality, t.summary, t.text, t.source].join(' '))])
   )
   const monsterSearch = new Map<string, string>(
-    monsters.map((m: any) => [m.id, fold([m.name, m.source].join(' '))])
+    monsters.map((m: any) => [m.id, fold([m.name, m.description || '', m.source].join(' '))])
   )
   const guideSearch = new Map<string, string>(
     borderlandsGuide.map((g: any) => [g.id, fold([g.title, g.subtitle, ...g.items.flat()].join(' '))])

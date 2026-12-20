@@ -27,57 +27,12 @@ export function animateDetailSlide(bodyEl: HTMLElement | null, dir: 'in' | 'back
   window.setTimeout(() => bodyEl.classList.remove(cls), 220)
 }
 
-// Signature Moment 1: Tarot 3D Lift & Flip for Deities
-export function animateDeityFlip(sourceEl: HTMLElement | null, imgUrl: string): void {
-  if (!sourceEl || !imgUrl || !isMotionEnabled()) return
-  const artEl = sourceEl.querySelector<HTMLElement>('.deity-art-wrap') || sourceEl
-  const rect = artEl.getBoundingClientRect()
-  if (!rect.width || !rect.height) return
-
-  document.querySelectorAll('.tarot-flip-stage').forEach(n => n.remove())
-
-  const stage = document.createElement('div')
-  stage.className = 'tarot-flip-stage'
-  stage.setAttribute('aria-hidden', 'true')
-
-  const card = document.createElement('div')
-  card.className = 'tarot-flip-card'
-  card.style.left = rect.left + 'px'
-  card.style.top = rect.top + 'px'
-  card.style.width = rect.width + 'px'
-  card.style.height = rect.height + 'px'
-
-  const front = document.createElement('div')
-  front.className = 'tarot-face tarot-front'
-  const img = document.createElement('img')
-  img.src = imgUrl
-  img.alt = ''
-  const glint = document.createElement('span')
-  glint.className = 'tarot-glint'
-  front.appendChild(img)
-  front.appendChild(glint)
-
-  const back = document.createElement('div')
-  back.className = 'tarot-face tarot-back'
-  back.innerHTML = `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="M24 6l4.8 13.2L42 24l-13.2 4.8L24 42l-4.8-13.2L6 24l13.2-4.8z"/><circle cx="24" cy="24" r="4"/></svg>`
-
-  card.appendChild(front)
-  card.appendChild(back)
-  stage.appendChild(card)
-  document.body.appendChild(stage)
-
-  const targetW = Math.min(240, window.innerWidth * 0.56)
-  const scale = targetW / rect.width
-  const dx = window.innerWidth / 2 - (rect.left + rect.width / 2)
-  const dy = window.innerHeight * 0.44 - (rect.top + rect.height / 2)
-
-  requestAnimationFrame(() => {
-    card.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale.toFixed(3)}) rotateY(180deg)`
-    stage.classList.add('is-flipping')
-  })
-
-  window.setTimeout(() => stage.classList.add('is-fading'), 240)
-  window.setTimeout(() => stage.remove(), 420)
+// Signature Moment 1: In-dialog 3D Tarot Flip for Deities (renders inside Top Layer with zero backdrop artifacts)
+export function animateDeityFlip(detailBody: HTMLElement | null): void {
+  if (!detailBody || !isMotionEnabled()) return
+  const tarotBtn = detailBody.querySelector<HTMLElement>('.detail-art-btn.is-tarot')
+  if (!tarotBtn) return
+  triggerClass(tarotBtn, 'tarot-3d-enter', 460)
 }
 
 // Signature Moment 2: Shared-Element FLIP fly-in to Art Lightbox + 180° Table Flip + Swipe-Down Dismiss
@@ -126,58 +81,7 @@ export function bindLightboxGestures(
   dialog.addEventListener('close', () => {
     flipped = false
     syncFlip()
-    dialog.style.transform = ''
-    dialog.style.opacity = ''
-    dialog.style.transition = ''
   })
-
-  // Swipe down to dismiss on touch devices
-  let startY = 0
-  let startX = 0
-  let tracking = false
-  let lastDy = 0
-
-  dialog.addEventListener('touchstart', (e: TouchEvent) => {
-    if (e.touches.length !== 1 || dialog.scrollTop > 4) return
-    startY = e.touches[0].clientY
-    startX = e.touches[0].clientX
-    lastDy = 0
-    tracking = true
-    dialog.style.transition = 'none'
-  }, { passive: true })
-
-  dialog.addEventListener('touchmove', (e: TouchEvent) => {
-    if (!tracking || e.touches.length !== 1) return
-    const dy = e.touches[0].clientY - startY
-    const dx = Math.abs(e.touches[0].clientX - startX)
-    if (dy <= 0 || dx > Math.max(32, dy * 0.8)) {
-      if (lastDy > 0) {
-        dialog.style.transform = ''
-        dialog.style.opacity = ''
-      }
-      return
-    }
-    lastDy = dy
-    if (isMotionEnabled()) {
-      dialog.style.transform = `translate3d(0, ${Math.min(240, dy)}px, 0) scale(${Math.max(0.9, 1 - dy / 1400).toFixed(3)})`
-      dialog.style.opacity = String(Math.max(0.35, 1 - dy / 420))
-    }
-  }, { passive: true })
-
-  const finishSwipe = () => {
-    if (!tracking) return
-    tracking = false
-    if (lastDy > 78) {
-      dialog.close()
-    } else {
-      dialog.style.transition = isMotionEnabled() ? 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease' : ''
-      dialog.style.transform = ''
-      dialog.style.opacity = ''
-    }
-    lastDy = 0
-  }
-  dialog.addEventListener('touchend', finishSwipe, { passive: true })
-  dialog.addEventListener('touchcancel', finishSwipe, { passive: true })
 }
 
 // Signature Moment 3: Condition SVG stroke draw + Trap lethality border pulse

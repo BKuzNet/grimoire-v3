@@ -1,4 +1,5 @@
 import { TRAP_LETHALITY_LABEL, esc, groupOf } from './constants'
+import { renderDeityRelationsBadges } from './deityRelations'
 import { animateConditionHero, animateDeityFlip, animateDetailSlide, animateLightboxFlyIn, animateTrapPulse } from './motion'
 import type { ReaderContext } from './readerContext'
 
@@ -37,7 +38,21 @@ export async function openDetail(
     const m = ctx.monsterById.get(id)
     if (!m) return
     ctx.recordRecent('monster', id)
-    openArtLightbox(ctx, m.name, ctx.assetUrl(m.img), `${m.source || reader.info.name}${m.page ? ' · с. ' + m.page : ''}`, `monster:${id}`, sourceEl)
+    const gallery = ctx.visibleMonsterIds.length && ctx.visibleMonsterIds.includes(id)
+      ? ctx.visibleMonsterIds
+      : (data.monsters || []).map((x: any) => x.id)
+    const gIdx = gallery.indexOf(id)
+    openArtLightbox(
+      ctx,
+      m.name,
+      ctx.assetUrl(m.img),
+      `${m.source || reader.info.name}${m.page ? ' · с. ' + m.page : ''}`,
+      `monster:${id}`,
+      sourceEl,
+      m.description || '',
+      gallery,
+      gIdx
+    )
     return
   }
   if (kind === 'wild') {
@@ -189,7 +204,7 @@ export async function openDetail(
       <div class="dossier-block"><h4>Культы и служители</h4><p>${esc(d.cults)}</p></div>
       <div class="dossier-block"><h4>Символы и знаки</h4><p>${esc(d.symbols)}</p></div>
       <div class="dossier-block"><h4>Облик и аватар</h4><p>${esc(d.appearance)}</p></div>
-      <div class="dossier-block"><h4>Связи и противники</h4><p>${ctx.richDeityRelations(d.relations, d.id)}</p></div>
+      <div class="dossier-block"><h4>Связи и противники</h4><p>${ctx.richDeityRelations(d.relations, d.id)}</p>${renderDeityRelationsBadges(d.id, ctx.deityById)}</div>
      </div>
      ${noteSectionHTML(ctx, itemKey)}
      <div class="detail-source"><strong>Источники:</strong> ${esc(d.sourcePages)}<br><strong>Иллюстрация:</strong> ${esc(d.artNote)} (художественная визуализация для карт, не официальный арт).</div>`
@@ -198,9 +213,23 @@ export async function openDetail(
     if (!t) return
     const lethLabel = TRAP_LETHALITY_LABEL[t.lethality] || t.lethality
     crumb = t.categoryLabel || 'Ловушка'
-    html = `<div class="eyebrow">${esc(crumb)}</div>
-     <h2 id="detailTitle">${esc(t.name)}</h2>
-     ${multiListBtn ? `<div class="detail-actions">${multiListBtn}</div>` : ''}
+    const trapImg = t.img ? ctx.assetUrl(t.img) : ''
+    const trapHead = trapImg
+      ? `<div class="detail-hero is-cond">
+          <button type="button" class="detail-art-btn is-cond" data-lightbox-img="${trapImg}" data-lightbox-title="${esc(t.name)}" data-lightbox-note="${esc(t.categoryLabel)} · ${esc(t.source || reader.info.name)}${t.bookPage ? ', с. ' + t.bookPage : ''}">
+           <img src="${trapImg}" alt="${esc(t.name)}">
+          </button>
+          <div>
+           <div class="eyebrow">${esc(crumb)}</div>
+           <h2 id="detailTitle">${esc(t.name)}</h2>
+           <div style="margin:6px 0 8px"><span class="lethality-pill is-${esc(t.lethality)}">${esc(lethLabel)}</span></div>
+           ${multiListBtn ? `<div class="detail-actions" style="margin:6px 0">${multiListBtn}</div>` : ''}
+          </div>
+         </div>`
+      : `<div class="eyebrow">${esc(crumb)}</div>
+         <h2 id="detailTitle">${esc(t.name)}</h2>
+         ${multiListBtn ? `<div class="detail-actions">${multiListBtn}</div>` : ''}`
+    html = `${trapHead}
      <dl class="facts">
       <div class="fact"><dt>Категория</dt><dd>${esc(t.categoryLabel)}</dd></div>
       <div class="fact"><dt>Опасность</dt><dd><span class="lethality-pill is-${esc(t.lethality)}">${esc(lethLabel)}</span></dd></div>
@@ -248,12 +277,9 @@ export async function openDetail(
 
   $('detailCrumb').textContent = crumb
   $('detailBody').innerHTML = html
-  if (!wasOpen && kind === 'deity' && sourceEl) {
-    const d = ctx.deityById.get(id)
-    if (d) animateDeityFlip(sourceEl, ctx.assetUrl(d.img))
-  }
   if (!$('detailDialog').open) $('detailDialog').showModal()
   $('detailDialog').scrollTop = scrollTop
+  if (kind === 'deity') animateDeityFlip($('detailBody'))
   if (slideDir) animateDetailSlide($('detailBody'), slideDir)
   else if (wasOpen && pushHistory) animateDetailSlide($('detailBody'), 'in')
   if (kind === 'cond') animateConditionHero($('detailBody'))
@@ -264,12 +290,42 @@ export async function openDetail(
   ctx.updateCompareUI()
 }
 
-export function openArtLightbox(ctx: ReaderContext, title: string, src: string, note = '', starKey = '', sourceEl: HTMLElement | null = null): void {
+export function openArtLightbox(
+  ctx: ReaderContext,
+  title: string,
+  src: string,
+  note = '',
+  starKey = '',
+  sourceEl: HTMLElement | null = null,
+  description = '',
+  galleryIds: string[] = [],
+  galleryIndex = -1
+): void {
   const { $ } = ctx
+  ctx.lightboxGallery = galleryIds
+  ctx.lightboxIndex = galleryIndex
   $('artLightboxTitle').textContent = title
   $('artLightboxImg').src = src
   $('artLightboxImg').alt = title
   $('artLightboxNote').textContent = note || ''
+
+  const descBox = $('artLightboxDesc')
+  if (descBox) {
+    const clean = (description || '').trim()
+    descBox.hidden = !clean
+    descBox.innerHTML = clean
+      ? clean.split(/\n{2,}/).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join('')
+      : ''
+  }
+
+  const navBox = $('artLightboxNav')
+  const posEl = $('artLightboxPos')
+  if (navBox && posEl) {
+    const hasGallery = galleryIds.length > 1 && galleryIndex >= 0
+    navBox.hidden = !hasGallery
+    if (hasGallery) posEl.textContent = `${galleryIndex + 1} / ${galleryIds.length}`
+  }
+
   const starBtn = $('artLightboxStar')
   if (starBtn) {
     starBtn.hidden = !starKey
@@ -286,6 +342,30 @@ export function openArtLightbox(ctx: ReaderContext, title: string, src: string, 
       delete starBtn.dataset.starKey
     }
   }
-  $('artLightbox').showModal()
-  if (sourceEl) animateLightboxFlyIn(sourceEl, $('artLightboxImg'))
+  const dlg = $('artLightbox')
+  const wasOpen = dlg.open
+  if (!wasOpen) dlg.showModal()
+  dlg.scrollTop = 0
+  if (sourceEl && !wasOpen) animateLightboxFlyIn(sourceEl, $('artLightboxImg'))
+}
+
+export function stepLightboxGallery(ctx: ReaderContext, delta: number): void {
+  const gallery = ctx.lightboxGallery
+  if (!gallery.length || ctx.lightboxIndex < 0) return
+  const nextIdx = (ctx.lightboxIndex + delta + gallery.length) % gallery.length
+  const id = gallery[nextIdx]
+  const m = ctx.monsterById.get(id)
+  if (!m) return
+  ctx.recordRecent('monster', id)
+  openArtLightbox(
+    ctx,
+    m.name,
+    ctx.assetUrl(m.img),
+    `${m.source || ctx.reader.info.name}${m.page ? ' · с. ' + m.page : ''}`,
+    `monster:${id}`,
+    null,
+    m.description || '',
+    gallery,
+    nextIdx
+  )
 }

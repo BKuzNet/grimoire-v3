@@ -1,6 +1,7 @@
 import { fold } from './db'
 import { esc } from './constants'
 import { areaTemplatesSVG, combatDiagramSVG } from './diagrams'
+import { renderDeityGraphHTML } from './deityRelations'
 import { fitQuickRow } from './uiHelpers'
 import type { ReaderContext } from './readerContext'
 
@@ -17,6 +18,29 @@ export function renderConditions(ctx: ReaderContext): void {
 
 export function renderDeities(ctx: ReaderContext): void {
   const { $, state, data, deitySearch } = ctx
+  const modeSeg = $('deityModeSeg')
+  if (modeSeg) {
+    for (const b of modeSeg.querySelectorAll('[data-deity-mode]') as NodeListOf<HTMLButtonElement>) {
+      b.setAttribute('aria-pressed', String(b.dataset.deityMode === ctx.deityViewMode))
+    }
+  }
+  const cardsWrap = $('deityCardsWrap')
+  const graphBox = $('deityGraphBox')
+  if (cardsWrap && graphBox) {
+    const isGraph = ctx.deityViewMode === 'graph'
+    cardsWrap.hidden = isGraph
+    graphBox.hidden = !isGraph
+    if (isGraph) {
+      graphBox.innerHTML = renderDeityGraphHTML(
+        data.deities,
+        ctx.deityById,
+        ctx.assetUrl,
+        ctx.deityGraphSelected,
+        ctx.deityGraphFilter
+      )
+      return
+    }
+  }
   const q = fold(state.refFilters.deitySearch)
   const words = q ? q.split(' ').filter(Boolean) : []
   const grp = state.refFilters.deityGroup
@@ -78,6 +102,7 @@ export function renderMonsters(ctx: ReaderContext, resetLimit = false): void {
       return (ar - br) || a.name.localeCompare(b.name, 'ru')
     })
   }
+  ctx.visibleMonsterIds = rows.map((r: any) => r.id)
   $('monsterCount').textContent = `Показано: ${rows.length} из ${monsters.length}`
   const shown = rows.slice(0, ctx.monsterLimit)
   ctx.grids.monster({ items: shown.map((r: any) => ctx.card('monster', r)) })

@@ -1,6 +1,7 @@
 import type { Reader } from './db'
 import type { GrimoireState, FavoriteList } from './state'
 import type { ProgressionEntry, RuleEntry } from './indexes'
+import type { RelationKind } from './deityRelations'
 
 export interface DetailRef {
   kind: string
@@ -128,6 +129,12 @@ export interface ReaderContext {
   compareA: DetailRef | null
   compareB: DetailRef | null
   visibleFavorites: string[]
+  visibleMonsterIds: string[]
+  lightboxGallery: string[]
+  lightboxIndex: number
+  deityViewMode: 'cards' | 'graph'
+  deityGraphSelected: string
+  deityGraphFilter: '' | RelationKind
   combatRendered: boolean
   requestSerial: number
 
@@ -159,7 +166,8 @@ export interface ReaderContext {
   openTagEditor: (rid: string) => void
   openAssignLists: (itemKey: string) => void
   openDetail: (kind: string, id: string, opts?: { pushHistory?: boolean; scrollTop?: number; sourceEl?: HTMLElement | null; slideDir?: 'in' | 'back' }) => Promise<void>
-  openArtLightbox: (title: string, src: string, note?: string, starKey?: string, sourceEl?: HTMLElement | null) => void
+  openArtLightbox: (title: string, src: string, note?: string, starKey?: string, sourceEl?: HTMLElement | null, description?: string, galleryIds?: string[], galleryIndex?: number) => void
+  stepLightboxGallery: (delta: number) => void
   openOmniSearch: (initial?: string) => void
   renderOmniResults: () => void
   openBrowse: (mode: 'paths' | 'traditions', selected?: string) => void

@@ -1,6 +1,16 @@
 // Legacy controls retain their canonical filter values. Translate presentation only.
 const pairs=`Гримуар|Grimoire
-Гримуар 3.3.0|Grimoire 3.3.0
+Гримуар 3.4.0|Grimoire 3.4.0
+Карты|Cards
+Связи и вражда|Relations & Feuds
+Места|Places
+Приблизить|Zoom in
+Тапните по месту на карте · тяните и приближайте пальцами|Tap any location on the map · drag and pinch to zoom
+Режим просмотра божеств|Deities view mode
+Интерактивная карта Пограничья|Interactive Borderlands map
+Места на карте|Map locations
+Предыдущий монстр|Previous monster
+Следующий монстр|Next monster
 Уменьшить анимации|Reduce animations
 Повернуть к игрокам (180°)|Rotate 180° for players
 Ловушки|Traps

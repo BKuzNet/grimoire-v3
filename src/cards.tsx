@@ -11,7 +11,7 @@ type Equipment=Item & {category:string;price:string;rarity:string;text:string;de
 type Illustrated=Item & {url:string}
 type Condition=Illustrated & {svg:string;chips:string[]}
 type Deity=Illustrated & {cultCount:number;faithGroup:string;epithets:string}
-type Trap=Item & {category:string;categoryLabel:string;lethality:string;summary:string;source?:string;bookPage?:string;page?:number}
+type Trap=Item & {category:string;categoryLabel:string;lethality:string;summary:string;source?:string;bookPage?:string;page?:number;url?:string}
 type Monster=Illustrated & {source?:string;page?:number}
 type Custom=Item & {text:string;category:string}
 type Entry={kind:'record';row:Ability}|{kind:'equip';row:Equipment}|{kind:'cond';row:Condition}|
@@ -113,29 +113,33 @@ function Icon({svg}:{svg:string}){
   return React.createElement(name,{...props,key:i})
  })}</svg>
 }
-function PictureCard({card:c}:{card:Extract<Card,{kind:'cond'|'deity'|'monster'}>}){
+function PictureCard({card:c}:{card:Extract<Card,{kind:'cond'|'deity'|'monster'|'trap'}>}){
  const open={'data-open-kind':c.kind,'data-open-id':c.row.id}
+ const url=c.kind==='trap'?(c.row.url||''):c.row.url
  return <>
   <button type="button" className={c.kind+'-art-wrap'} {...open} aria-label={tr('Открыть карточку','Open card')+': '+c.row.name}>
-   <img src={c.row.url} alt={c.row.name} loading="lazy" decoding="async"/>
+   <img src={url} alt={c.row.name} loading="lazy" decoding="async"/>
    {c.kind==='cond'?<span className="cond-svg-badge" aria-hidden><Icon svg={c.row.svg}/></span>:
-    c.kind==='deity'&&c.row.cultCount>0&&<span className="deity-cult-pill">{tr('Культ','Cult')} · {c.row.cultCount}</span>}
+    c.kind==='deity'&&c.row.cultCount>0?<span className="deity-cult-pill">{tr('Культ','Cult')} · {c.row.cultCount}</span>:
+    c.kind==='trap'?<span className={'lethality-pill trap-leth-badge is-'+c.row.lethality}>{tr(TRAP_LETHALITY_LABEL[c.row.lethality]||c.row.lethality)}</span>:null}
   </button>
   <Star card={c}/>
   <button type="button" className={c.kind+'-card-body'} {...open}>
    {c.kind==='deity'&&<span className="deity-faith">{c.row.faithGroup}</span>}
+   {c.kind==='trap'&&<span className="trap-cat">{c.row.categoryLabel}</span>}
    <h3>{c.row.name}</h3>
    {c.kind==='cond'?<div className="cond-chips">{c.row.chips.map((s,i)=><span className="cond-chip" key={i}>{s}</span>)}</div>:
-    c.kind==='deity'?<span className="deity-epithet">{c.row.epithets}</span>:null}
+    c.kind==='deity'?<span className="deity-epithet">{c.row.epithets}</span>:
+    c.kind==='trap'?<p className="trap-summary">{c.row.summary}</p>:null}
    <Note text={c.position?.note}/>
   </button>
  </>
 }
 function Tile({card:c}:{card:Card}){
- const art=c.kind==='cond'||c.kind==='deity'||c.kind==='monster'
+ const art=c.kind==='cond'||c.kind==='deity'||c.kind==='monster'||(c.kind==='trap'&&!!c.row.url)
  return <article className={(art?c.kind+'-card':'card')+(c.position?.pinned?' is-pinned':'')} data-kind={c.kind} data-key={c.itemKey}>
   {c.kind==='missing'?<><div className="card-head"><strong>{tr('Карточка недоступна','Unavailable card')}</strong><Star card={c}/></div>
-   <small>{c.itemKey}</small><p className="note-text">{c.position?.note}</p></>:art?<PictureCard card={c}/>:<TextCard card={c}/>}
+   <small>{c.itemKey}</small><p className="note-text">{c.position?.note}</p></>:art?<PictureCard card={c as Extract<Card,{kind:'cond'|'deity'|'monster'|'trap'}>}/>:<TextCard card={c as Extract<Card,{kind:'record'|'equip'|'trap'|'custom'}>}/>}
   <PositionBar card={c}/>
  </article>
 }

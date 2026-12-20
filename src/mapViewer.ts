@@ -1,3 +1,6 @@
+import { esc } from './constants'
+import { MAP_LOCATIONS, MAP_VIEWBOX_H, MAP_VIEWBOX_W, type MapLocation } from './mapLocations'
+
 interface Point {
   x: number
   y: number
@@ -15,25 +18,126 @@ interface MapState {
   startScale: number
   startMid: Point | null
   lastSingle: Point | null
+  downPt: Point | null
+  moved: boolean
+  selectedId: string
+  showHints: boolean
 }
 
 export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMapUrl: () => string) {
   const mapState: MapState = {
     scale: 1, minScale: 0.2, maxScale: 4, x: 0, y: 0, ready: false,
-    pointers: new Map(), startDist: 0, startScale: 1, startMid: null, lastSingle: null
+    pointers: new Map(), startDist: 0, startScale: 1, startMid: null, lastSingle: null,
+    downPt: null, moved: false, selectedId: '', showHints: false
   }
 
   function applyMapTransform(): void {
     const stage = getEl('mapStage')
+    const canvas = getEl('mapCanvas')
     const img = getEl('mapImg') as HTMLImageElement | null
-    if (!mapState.ready || !stage || !img) return
+    if (!mapState.ready || !stage || !img || !canvas) return
     const sw = stage.clientWidth
     const sh = stage.clientHeight
     const iw = img.naturalWidth * mapState.scale
     const ih = img.naturalHeight * mapState.scale
     mapState.x = iw <= sw ? (sw - iw) / 2 : Math.min(0, Math.max(sw - iw, mapState.x))
     mapState.y = ih <= sh ? (sh - ih) / 2 : Math.min(0, Math.max(sh - ih, mapState.y))
-    img.style.transform = `translate3d(${mapState.x}px, ${mapState.y}px, 0) scale(${mapState.scale})`
+    canvas.style.transform = `translate3d(${mapState.x}px, ${mapState.y}px, 0) scale(${mapState.scale})`
+  }
+
+  function syncHotspotsLayer(): void {
+    const img = getEl('mapImg') as HTMLImageElement | null
+    const canvas = getEl('mapCanvas')
+    const svg = getEl('mapHotspots')
+    if (!img || !canvas || !svg || !img.naturalWidth) return
+    canvas.style.width = img.naturalWidth + 'px'
+    canvas.style.height = img.naturalHeight + 'px'
+    if (!svg.dataset.built) {
+      svg.dataset.built = '1'
+      svg.setAttribute('viewBox', `0 0 ${MAP_VIEWBOX_W} ${MAP_VIEWBOX_H}`)
+      svg.innerHTML = MAP_LOCATIONS.map(loc =>
+        `<ellipse class="map-zone" data-map-loc="${esc(loc.id)}" cx="${loc.cx}" cy="${loc.cy}" rx="${loc.rx}" ry="${loc.ry}" role="button" aria-label="${esc(loc.name)}"><title>${esc(loc.name)}</title></ellipse>`
+      ).join('')
+    }
+    svg.classList.toggle('show-hints', mapState.showHints)
+    for (const el of svg.querySelectorAll<SVGElement>('.map-zone')) {
+      el.classList.toggle('is-selected', el.dataset.mapLoc === mapState.selectedId)
+    }
+  }
+
+  function focusLocation(loc: MapLocation): void {
+    const stage = getEl('mapStage')
+    const img = getEl('mapImg') as HTMLImageElement | null
+    if (!stage || !img || !img.naturalWidth) return
+    const targetScale = Math.min(mapState.maxScale, Math.max(mapState.minScale * 2.2, mapState.scale))
+    const px = (loc.cx / MAP_VIEWBOX_W) * img.naturalWidth
+    const py = (loc.cy / MAP_VIEWBOX_H) * img.naturalHeight
+    mapState.scale = targetScale
+    mapState.x = stage.clientWidth / 2 - px * targetScale
+    mapState.y = stage.clientHeight * 0.42 - py * targetScale
+    applyMapTransform()
+  }
+
+  function renderLocationCard(): void {
+    const card = getEl('mapLocCard')
+    if (!card) return
+    const loc = MAP_LOCATIONS.find(x => x.id === mapState.selectedId)
+    if (!loc) {
+      card.hidden = true
+      return
+    }
+    card.hidden = false
+    card.innerHTML = `
+     <div class="map-loc-head">
+      <div>
+       <div class="eyebrow">${esc(loc.kind)}</div>
+       <h4>${esc(loc.name)}</h4>
+      </div>
+      <div class="map-loc-actions">
+       <button type="button" id="mapLocFocusBtn">Приблизить</button>
+       <button type="button" class="btn-icon" id="mapLocCloseBtn" aria-label="Закрыть описание места">×</button>
+      </div>
+     </div>
+     <p class="map-loc-desc">${esc(loc.description)}</p>
+     <p class="tiny muted map-loc-note">${esc(loc.mapNote)}</p>`
+    const closeBtn = getEl('mapLocCloseBtn')
+    if (closeBtn) closeBtn.onclick = () => selectLocation('')
+    const focusBtn = getEl('mapLocFocusBtn')
+    if (focusBtn) focusBtn.onclick = () => focusLocation(loc)
+  }
+
+  function selectLocation(id: string): void {
+    mapState.selectedId = id
+    syncHotspotsLayer()
+    renderLocationCard()
+  }
+
+  function findLocationAtClientPoint(clientX: number, clientY: number): MapLocation | null {
+    const stage = getEl('mapStage')
+    const img = getEl('mapImg') as HTMLImageElement | null
+    if (!stage || !img || !img.naturalWidth || !mapState.ready) return null
+    const rect = stage.getBoundingClientRect()
+    const imgX = (clientX - rect.left - mapState.x) / mapState.scale
+    const imgY = (clientY - rect.top - mapState.y) / mapState.scale
+    const vx = (imgX / img.naturalWidth) * MAP_VIEWBOX_W
+    const vy = (imgY / img.naturalHeight) * MAP_VIEWBOX_H
+    if (vx < 0 || vx > MAP_VIEWBOX_W || vy < 0 || vy > MAP_VIEWBOX_H) return null
+
+    // Prefer exact ellipse hit (smallest area first so specific cities beat surrounding regions)
+    let bestHit: MapLocation | null = null
+    let bestArea = Infinity
+    for (const loc of MAP_LOCATIONS) {
+      const pad = 1.18
+      const norm = ((vx - loc.cx) / (loc.rx * pad)) ** 2 + ((vy - loc.cy) / (loc.ry * pad)) ** 2
+      if (norm <= 1) {
+        const area = loc.rx * loc.ry
+        if (area < bestArea) {
+          bestArea = area
+          bestHit = loc
+        }
+      }
+    }
+    return bestHit
   }
 
   function resetMapView(): void {
@@ -46,6 +150,7 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     mapState.x = (stage.clientWidth - img.naturalWidth * fit) / 2
     mapState.y = (stage.clientHeight - img.naturalHeight * fit) / 2
     mapState.ready = true
+    syncHotspotsLayer()
     applyMapTransform()
   }
 
@@ -90,7 +195,10 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
       mapState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (mapState.pointers.size === 1) {
         mapState.lastSingle = { x: e.clientX, y: e.clientY }
+        mapState.downPt = { x: e.clientX, y: e.clientY }
+        mapState.moved = false
       } else if (mapState.pointers.size === 2) {
+        mapState.moved = true
         const [a, b] = [...mapState.pointers.values()]
         mapState.startDist = Math.hypot(a.x - b.x, a.y - b.y) || 1
         mapState.startScale = mapState.scale
@@ -102,8 +210,13 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
       if (!mapState.pointers.has(e.pointerId)) return
       mapState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (mapState.pointers.size === 1 && mapState.lastSingle) {
-        mapState.x += e.clientX - mapState.lastSingle.x
-        mapState.y += e.clientY - mapState.lastSingle.y
+        const dx = e.clientX - mapState.lastSingle.x
+        const dy = e.clientY - mapState.lastSingle.y
+        if (mapState.downPt && Math.hypot(e.clientX - mapState.downPt.x, e.clientY - mapState.downPt.y) > 8) {
+          mapState.moved = true
+        }
+        mapState.x += dx
+        mapState.y += dy
         mapState.lastSingle = { x: e.clientX, y: e.clientY }
         applyMapTransform()
       } else if (mapState.pointers.size === 2 && mapState.startMid) {
@@ -118,7 +231,12 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
       }
     })
     const endPtr = (e: PointerEvent) => {
+      const wasTap = mapState.pointers.size === 1 && !mapState.moved && e.type === 'pointerup'
       mapState.pointers.delete(e.pointerId)
+      if (wasTap) {
+        const hit = findLocationAtClientPoint(e.clientX, e.clientY)
+        selectLocation(hit ? hit.id : '')
+      }
       if (mapState.pointers.size === 1) {
         const p = [...mapState.pointers.values()][0]
         mapState.lastSingle = { x: p.x, y: p.y }
@@ -128,13 +246,22 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     }
     stage.addEventListener('pointerup', endPtr)
     stage.addEventListener('pointercancel', endPtr)
+
     const zoomIn = getEl('mapZoomIn')
     const zoomOut = getEl('mapZoomOut')
     const zoomReset = getEl('mapZoomReset')
+    const hintsBtn = getEl('mapHintsBtn')
     const fullBtn = getEl('mapFullBtn')
     if (zoomIn) zoomIn.onclick = () => zoomMapBy(1.35)
     if (zoomOut) zoomOut.onclick = () => zoomMapBy(0.74)
     if (zoomReset) zoomReset.onclick = resetMapView
+    if (hintsBtn) {
+      hintsBtn.onclick = () => {
+        mapState.showHints = !mapState.showHints
+        hintsBtn.setAttribute('aria-pressed', String(mapState.showHints))
+        syncHotspotsLayer()
+      }
+    }
     if (fullBtn) {
       fullBtn.onclick = () => {
         const shell = stage.closest('.map-shell')
@@ -147,5 +274,5 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     }
   }
 
-  return { applyMapTransform, resetMapView, zoomMapBy, initMapViewer }
+  return { applyMapTransform, resetMapView, zoomMapBy, initMapViewer, selectLocation }
 }

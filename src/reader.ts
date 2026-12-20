@@ -14,10 +14,11 @@ import { recordRecent, renderCatalog, renderCatalogControls, renderCrossHints, r
 import { renderEquipment, renderEquipmentControls } from './equipmentView'
 import { renderCombat, renderConditions, renderDeities, renderGuide, renderMonsters, renderReference, renderTraps, updateBoonUI } from './referenceView'
 import { defaultMarkerCount, openAssignLists, openCustomDialog, openTagEditor, renderFavorites, toggleStar, updateNavFavBadge } from './favoritesView'
-import { openArtLightbox, openDetail } from './detailView'
+import { openArtLightbox, openDetail, stepLightboxGallery } from './detailView'
 import { openBrowse, openOmniSearch, renderBrowse, renderCompareDialog, renderOmniResults, updateCompareUI } from './modalsView'
 import { initBackupAndBridge } from './backup'
 import { bindEvents } from './events'
+import { bindGestures } from './gestures'
 import { animateTabEnter, bindLightboxGestures } from './motion'
 
 export function boot(reader: Reader): void {
@@ -175,6 +176,8 @@ export function boot(reader: Reader): void {
       else if (kind === 'equip') row = { ...r, description: expandReq(r.text), properties: eqPropsCache.get(r.id) || [] }
       else if (kind === 'cond' || kind === 'deity' || kind === 'monster') {
         row = { ...r, url: assetUrl(r.img), cultCount: r.tradition ? DATA.records.filter((x: any) => x.tradition === r.tradition).length : 0 }
+      } else if (kind === 'trap') {
+        row = { ...r, url: r.img ? assetUrl(r.img) : '' }
       }
       return { kind: finalKind, row, itemKey, starred: ctx.isStarredInActive(itemKey), position }
     },
@@ -195,6 +198,12 @@ export function boot(reader: Reader): void {
     compareA: null,
     compareB: null,
     visibleFavorites: [],
+    visibleMonsterIds: [],
+    lightboxGallery: [],
+    lightboxIndex: -1,
+    deityViewMode: 'cards',
+    deityGraphSelected: 'deity01',
+    deityGraphFilter: '',
     combatRendered: false,
     requestSerial: 0,
 
@@ -278,7 +287,9 @@ export function boot(reader: Reader): void {
     openTagEditor: rid => openTagEditor(ctx, rid),
     openAssignLists: itemKey => openAssignLists(ctx, itemKey),
     openDetail: (kind, id, opts) => openDetail(ctx, kind, id, opts),
-    openArtLightbox: (title, src, note, starKey, sourceEl) => openArtLightbox(ctx, title, src, note, starKey, sourceEl),
+    openArtLightbox: (title, src, note, starKey, sourceEl, description, galleryIds, galleryIndex) =>
+      openArtLightbox(ctx, title, src, note, starKey, sourceEl, description, galleryIds, galleryIndex),
+    stepLightboxGallery: delta => stepLightboxGallery(ctx, delta),
     openOmniSearch: initial => openOmniSearch(ctx, initial),
     renderOmniResults: () => renderOmniResults(ctx),
     openBrowse: (mode, selected) => openBrowse(ctx, mode, selected),
@@ -377,6 +388,7 @@ export function boot(reader: Reader): void {
   initStaticControls()
   bindLightboxGestures($('artLightbox'), $('artLightboxImg'), $('artLightboxRotate'))
   bindEvents(ctx)
+  bindGestures(ctx)
   ctx.applyAppearance()
   ctx.renderCurrentTab()
 }
