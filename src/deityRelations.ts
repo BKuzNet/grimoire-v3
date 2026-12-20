@@ -1,7 +1,6 @@
 import { esc } from './constants'
 
 export type RelationKind = 'family' | 'ally' | 'enemy' | 'mystery'
-export type DeityRelSubmode = 'byDeity' | 'allPairs'
 
 export interface DeityEdge {
   from: string
@@ -9,6 +8,12 @@ export interface DeityEdge {
   kind: RelationKind
   label: string
   detail: string
+}
+
+export interface DeityRelBadge {
+  kind: RelationKind
+  icon: string
+  count: number
 }
 
 export const RELATION_META: Record<RelationKind, { title: string; short: string; icon: string; badge: string; color: string }> = {
@@ -64,42 +69,65 @@ export const DEITY_EDGES: readonly DeityEdge[] = [
   { from: 'deity16', to: 'deity05', kind: 'mystery', label: 'Избегает её', detail: 'Даже беззаботный Разгул предпочитает держаться от Бедствия подальше.' }
 ]
 
-const CONNECTED_DEITY_IDS: readonly string[] = (() => {
-  const counts = new Map<string, number>()
-  for (const e of DEITY_EDGES) {
-    counts.set(e.from, (counts.get(e.from) || 0) + 1)
-    counts.set(e.to, (counts.get(e.to) || 0) + 1)
-  }
-  return [...counts.keys()].sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0) || a.localeCompare(b))
-})()
+const KIND_ORDER: readonly RelationKind[] = ['enemy', 'family', 'ally', 'mystery']
 
 export function edgesForDeity(deityId: string): DeityEdge[] {
   return DEITY_EDGES.filter(e => e.from === deityId || e.to === deityId)
 }
 
-export function renderDeityRelationsBadges(deityId: string, deityById: Map<string, any>): string {
+export function deityRelationSummary(deityId: string): DeityRelBadge[] {
   const rels = edgesForDeity(deityId)
-  if (!rels.length) return ''
-  return `<div class="deity-rel-chips">${rels.map(e => {
-    const otherId = e.from === deityId ? e.to : e.from
-    const other = deityById.get(otherId)
-    if (!other) return ''
-    const meta = RELATION_META[e.kind]
-    return `<button type="button" class="deity-rel-chip is-${e.kind}" data-open-kind="deity" data-open-id="${esc(otherId)}" title="${esc(e.detail)}"><span>${meta.icon}</span><strong>${esc(other.name)}</strong><small>${esc(e.label)}</small></button>`
-  }).join('')}</div>`
+  if (!rels.length) return []
+  const out: DeityRelBadge[] = []
+  for (const kind of KIND_ORDER) {
+    const count = rels.filter(e => e.kind === kind).length
+    if (count > 0) out.push({ kind, icon: RELATION_META[kind].icon, count })
+  }
+  return out
 }
 
-export function renderDeityRelationsViewHTML(
+export function renderDeityDossierRelationsHTML(
+  deityId: string,
+  deityById: Map<string, any>,
+  assetUrl: (key: string) => string
+): string {
+  const rels = edgesForDeity(deityId)
+  if (!rels.length) return ''
+  const grouped = KIND_ORDER
+    .map(k => ({ kind: k, items: rels.filter(e => e.kind === k) }))
+    .filter(g => g.items.length)
+
+  return grouped.map(g => `
+   <div class="dg-rel-group">
+    <h4 style="color:${RELATION_META[g.kind].color}">${RELATION_META[g.kind].icon} ${RELATION_META[g.kind].title} (${g.items.length})</h4>
+    <div class="drel-cards-grid">
+     ${g.items.map(e => {
+       const otherId = e.from === deityId ? e.to : e.from
+       const other = deityById.get(otherId)
+       if (!other) return ''
+       return `
+        <button type="button" class="drel-rel-card is-${g.kind}" data-open-kind="deity" data-open-id="${esc(otherId)}">
+         <div class="drel-rel-card-head">
+          <img src="${assetUrl(other.img)}" alt="${esc(other.name)}" loading="lazy">
+          <div style="min-width:0;flex:1">
+           <strong>${esc(other.name)}</strong>
+           <small>${esc(e.label)}</small>
+          </div>
+          <span class="drel-jump-arrow" aria-hidden="true">→</span>
+         </div>
+         <p>${esc(e.detail)}</p>
+        </button>`
+     }).join('')}
+    </div>
+   </div>`).join('')
+}
+
+export function renderPantheonPairsModalHTML(
   deityById: Map<string, any>,
   assetUrl: (key: string) => string,
-  submode: DeityRelSubmode,
-  selectedId: string,
-  filterKind: '' | RelationKind,
-  historyCount: number
+  filterKind: '' | RelationKind
 ): string {
-  const focusId = selectedId && CONNECTED_DEITY_IDS.includes(selectedId) ? selectedId : CONNECTED_DEITY_IDS[0]
   const filteredEdges = filterKind ? DEITY_EDGES.filter(e => e.kind === filterKind) : DEITY_EDGES
-
   const countOf = (k: RelationKind) => DEITY_EDGES.filter(e => e.kind === k).length
   const filterBtns: [RelationKind | '', string][] = [
     ['', `Все (${DEITY_EDGES.length})`],
@@ -109,106 +137,34 @@ export function renderDeityRelationsViewHTML(
     ['mystery', `◈ Тайны (${countOf('mystery')})`]
   ]
 
-  const topBar = `
-   <div class="drel-top">
-    <div class="deity-mode-seg" role="group" aria-label="Вид связей">
-     <button type="button" data-rel-submode="byDeity" aria-pressed="${submode === 'byDeity'}">По богу</button>
-     <button type="button" data-rel-submode="allPairs" aria-pressed="${submode === 'allPairs'}">Все связи (${filteredEdges.length})</button>
-    </div>
-    ${submode === 'byDeity' && historyCount > 0 ? `<button type="button" class="btn-link" data-rel-back="1">← Назад</button>` : ''}
-   </div>
-   <div class="chip-strip" role="group" aria-label="Фильтр связей божеств">
-    ${filterBtns.map(([k, lbl]) => `<button type="button" data-graph-filter="${k}" aria-pressed="${filterKind === k}">${esc(lbl)}</button>`).join('')}
-   </div>`
-
-  if (submode === 'allPairs') {
-    const pairsHtml = filteredEdges.map(e => {
-      const a = deityById.get(e.from)
-      const b = deityById.get(e.to)
-      if (!a || !b) return ''
-      const meta = RELATION_META[e.kind]
-      return `
-       <article class="drel-pair is-${e.kind}">
-        <div class="drel-pair-head">
-         <button type="button" class="drel-pair-god" data-graph-deity="${esc(a.id)}" data-switch-bydeity="1">
-          <img src="${assetUrl(a.img)}" alt="${esc(a.name)}" loading="lazy">
-          <span>${esc(a.name)}</span>
-         </button>
-         <div class="drel-pair-mid">
-          <span class="drel-kind-pill is-${e.kind}">${meta.icon} ${esc(meta.short)}</span>
-          <small>${esc(e.label)}</small>
-         </div>
-         <button type="button" class="drel-pair-god is-right" data-graph-deity="${esc(b.id)}" data-switch-bydeity="1">
-          <img src="${assetUrl(b.img)}" alt="${esc(b.name)}" loading="lazy">
-          <span>${esc(b.name)}</span>
-         </button>
-        </div>
-        <p class="drel-pair-detail">${esc(e.detail)}</p>
-       </article>`
-    }).join('')
-    return `${topBar}<div class="drel-pairs-list">${pairsHtml || '<div class="empty-box"><h3>Связей не найдено</h3></div>'}</div>`
-  }
-
-  // Submode: "По богу" (large scrollable portrait rail + focused deity hub + tappable relation cards)
-  const railHtml = CONNECTED_DEITY_IDS.map(id => {
-    const d = deityById.get(id)
-    if (!d) return ''
-    const n = filteredEdges.filter(e => e.from === id || e.to === id).length
-    const isSel = id === focusId
+  const pairsHtml = filteredEdges.map(e => {
+    const a = deityById.get(e.from)
+    const b = deityById.get(e.to)
+    if (!a || !b) return ''
+    const meta = RELATION_META[e.kind]
     return `
-     <button type="button" class="drel-avatar${isSel ? ' is-active' : ''}${n === 0 ? ' is-zero' : ''}" data-graph-deity="${esc(id)}" aria-pressed="${isSel}">
-      <span class="drel-avatar-ring">
-       <img src="${assetUrl(d.img)}" alt="${esc(d.name)}" loading="lazy">
-       ${n > 0 ? `<span class="drel-avatar-cnt">${n}</span>` : ''}
-      </span>
-      <span class="drel-avatar-name">${esc(d.name)}</span>
-     </button>`
+     <article class="drel-pair is-${e.kind}">
+      <div class="drel-pair-head">
+       <button type="button" class="drel-pair-god" data-pair-open-deity="${esc(a.id)}">
+        <img src="${assetUrl(a.img)}" alt="${esc(a.name)}" loading="lazy">
+        <span>${esc(a.name)}</span>
+       </button>
+       <div class="drel-pair-mid">
+        <span class="drel-kind-pill is-${e.kind}">${meta.icon} ${esc(meta.short)}</span>
+        <small>${esc(e.label)}</small>
+       </div>
+       <button type="button" class="drel-pair-god" data-pair-open-deity="${esc(b.id)}">
+        <img src="${assetUrl(b.img)}" alt="${esc(b.name)}" loading="lazy">
+        <span>${esc(b.name)}</span>
+       </button>
+      </div>
+      <p class="drel-pair-detail">${esc(e.detail)}</p>
+     </article>`
   }).join('')
 
-  const focusDeity = deityById.get(focusId)
-  const focusEdges = filteredEdges.filter(e => e.from === focusId || e.to === focusId)
-  const grouped = (['enemy', 'family', 'ally', 'mystery'] as RelationKind[])
-    .map(k => ({ kind: k, items: focusEdges.filter(e => e.kind === k) }))
-    .filter(g => g.items.length)
-
-  const focusCard = focusDeity ? `
-   <div class="dg-focus-card">
-    <div class="dg-focus-head">
-     <button type="button" class="dg-focus-art" data-lightbox-img="${assetUrl(focusDeity.img)}" data-lightbox-title="${esc(focusDeity.name)}" data-lightbox-note="${esc(focusDeity.artNote || '')}" aria-label="Увеличить портрет: ${esc(focusDeity.name)}">
-      <img src="${assetUrl(focusDeity.img)}" alt="${esc(focusDeity.name)}">
-     </button>
-     <div style="min-width:0;flex:1">
-      <div class="eyebrow">${esc(focusDeity.faithGroup)}</div>
-      <h3>${esc(focusDeity.name)}</h3>
-      <p class="tiny muted" style="margin:2px 0 0">${esc(focusDeity.epithets)}</p>
-     </div>
-     <button type="button" class="btn-primary" data-open-kind="deity" data-open-id="${esc(focusId)}">Досье →</button>
-    </div>
-    ${grouped.length ? grouped.map(g => `
-     <div class="dg-rel-group">
-      <h4 style="color:${RELATION_META[g.kind].color}">${RELATION_META[g.kind].icon} ${RELATION_META[g.kind].title} (${g.items.length})</h4>
-      <div class="drel-cards-grid">
-      ${g.items.map(e => {
-        const otherId = e.from === focusId ? e.to : e.from
-        const other = deityById.get(otherId)
-        if (!other) return ''
-        return `
-         <button type="button" class="drel-rel-card is-${g.kind}" data-graph-deity="${esc(otherId)}">
-          <div class="drel-rel-card-head">
-           <img src="${assetUrl(other.img)}" alt="${esc(other.name)}" loading="lazy">
-           <div style="min-width:0;flex:1">
-            <strong>${esc(other.name)}</strong>
-            <small>${esc(e.label)}</small>
-           </div>
-           <span class="drel-jump-arrow" aria-hidden="true">→</span>
-          </div>
-          <p>${esc(e.detail)}</p>
-         </button>`
-      }).join('')}
-      </div>
-     </div>`).join('')
-    : `<p class="tiny muted" style="margin:6px 0 0">По выбранному фильтру связей для «${esc(focusDeity.name)}» нет. Нажмите «Все (${DEITY_EDGES.length})» выше.</p>`}
-   </div>` : ''
-
-  return `${topBar}<div class="drel-rail" role="listbox" aria-label="Выберите божество">${railHtml}</div>${focusCard}`
+  return `
+   <div class="chip-strip" role="group" aria-label="Фильтр связей божеств">
+    ${filterBtns.map(([k, lbl]) => `<button type="button" data-graph-filter="${k}" aria-pressed="${filterKind === k}">${esc(lbl)}</button>`).join('')}
+   </div>
+   <div class="drel-pairs-list">${pairsHtml || '<div class="empty-box"><h3>Связей не найдено</h3></div>'}</div>`
 }

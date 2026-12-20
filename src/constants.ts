@@ -78,7 +78,7 @@ export const TRAP_GROUPS: readonly ButtonTriple[] = [
 ]
 
 export const TRAP_LETHALITY: readonly ButtonTriple[] = [
-  ['', 'Любая опасность', 'Все'],
+  ['', 'Все', 'Все'],
   ['low', 'Низкая', 'Низк.'],
   ['medium', 'Средняя', 'Средн.'],
   ['high', 'Высокая', 'Высок.'],

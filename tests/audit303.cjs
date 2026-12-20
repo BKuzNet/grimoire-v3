@@ -143,6 +143,7 @@ const JSZip = require('jszip')
 
     // Verify new effect tag filtering finds Dwarf damage spell «Буря топоров»
     await p.click('.bottom-nav [data-nav="catalog"]')
+    await p.click('#catEffectsToggleBtn')
     await p.locator('[data-cat-tag="Урон"]').click()
     await p.fill('#catSearch', 'Буря топоров')
     await p.waitForSelector('#catGrid [data-key="record:979faad51559"]')

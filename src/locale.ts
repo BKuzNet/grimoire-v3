@@ -1,6 +1,14 @@
 // Legacy controls retain their canonical filter values. Translate presentation only.
 const pairs=`Гримуар|Grimoire
-Гримуар 3.4.3|Grimoire 3.4.3
+Гримуар 3.5.0|Grimoire 3.5.0
+Мир|World
+Связи пантеона (36)|Pantheon relations (36)
+Связи и вражда пантеона|Pantheon relations & feuds
+О божестве|About deity
+Отметки|Uses
++ Новый список|+ New list
+Нажимайте ☆ на любых заклинаниях, оружии, состояниях или божествах - всё попадёт сюда.|Tap ☆ on any spell, weapon, condition or deity to save it here.
+Закрыть связи пантеона|Close pantheon relations
 Путеводитель|Guide
 Карта и путеводитель|Map and guide
 По богу|By deity

@@ -94,32 +94,38 @@ const JSZip = require('jszip')
     assert.equal((await p.innerText('#artLightboxPos')).trim(), '1 / 332')
     await p.locator('#artLightbox [data-close="artLightbox"]').click()
 
-    // 6. Deities Relations & Feuds (By Deity rail + All Pairs feed + Back history + dossier badges)
+    // 6. Merged Deities & Relations: mini counters on tarot cards, Relations tab inside dossier, Pantheon Pairs modal
     await p.click('[data-ref-tab="deities"]')
-    await p.click('[data-deity-mode="graph"]')
-    await p.waitForSelector('#deityGraphBox .drel-rail')
-    assert.equal(await p.locator('#deityGraphBox .drel-avatar').count(), 25, '25 deity portraits in large avatar rail')
-    // Tap Sister Moon in the portrait rail
-    await p.locator('#deityGraphBox .drel-avatar[data-graph-deity="deity07"]').click()
-    assert.match(await p.innerText('#deityGraphBox .dg-focus-card h3'), /Сестра-Луна/)
-    await p.click('[data-graph-filter="enemy"]')
-    assert.match(await p.innerText('#deityGraphBox .dg-focus-card'), /Отец-Небо/)
-    // Jump to Sky Father via relation card and step back via history
-    await p.locator('#deityGraphBox .drel-rel-card[data-graph-deity="deity08"]').click()
-    assert.match(await p.innerText('#deityGraphBox .dg-focus-card h3'), /Отец-Небо/)
-    await p.click('[data-rel-back]')
-    assert.match(await p.innerText('#deityGraphBox .dg-focus-card h3'), /Сестра-Луна/)
-    // Switch to All Pairs feed
-    await p.click('[data-graph-filter=""]')
-    await p.click('[data-rel-submode="allPairs"]')
-    assert.equal(await p.locator('#deityGraphBox .drel-pair').count(), 36, 'All 36 deity relation pairs shown in feed')
-    await p.locator('#deityGraphBox .drel-pair-god[data-graph-deity="deity07"]').first().click()
-    assert.match(await p.innerText('#deityGraphBox .dg-focus-card h3'), /Сестра-Луна/)
-    await p.locator('#deityGraphBox .dg-focus-card [data-open-kind="deity"]').click()
+    assert.ok(await p.locator('#deityGrid .deity-rel-mini').count() >= 20, 'Deity tarot cards display relation mini-counters')
+    // Open Pantheon Pairs modal via toolbar button
+    await p.click('#deityRelationsBtn')
+    await p.waitForSelector('#deityRelationsDialog[open]')
+    assert.equal(await p.locator('#deityRelationsBody .drel-pair').count(), 36, 'All 36 deity relation pairs shown in modal')
+    await p.click('#deityRelationsBody [data-graph-filter="enemy"]')
+    assert.equal(await p.locator('#deityRelationsBody .drel-pair').count(), 14, 'Enemy filter shows 14 conflicts')
+    await p.click('#deityRelationsBody [data-graph-filter=""]')
+    // Tap Sister Moon inside a pair -> closes modal and opens her Dossier
+    await p.locator('#deityRelationsBody .drel-pair-god[data-pair-open-deity="deity07"]').first().click()
     await p.waitForSelector('#detailDialog[open]')
-    assert.ok(await p.locator('#detailBody .deity-rel-chip').count() >= 3, 'Deity dossier renders interactive relation chips')
+    assert.equal(await p.locator('#deityRelationsDialog[open]').count(), 0, 'Pairs modal closed on deity open')
+    assert.match(await p.innerText('#detailTitle'), /Сестра-Луна/)
+    // Switch to Relations tab inside Sister Moon's dossier -> jump to Sky Father -> Back to Sister Moon
+    await p.click('#detailBody [data-deity-tab="relations"]')
+    assert.equal(await p.locator('#deityTabRelations').isVisible(), true, 'Relations tab visible inside dossier')
+    assert.ok(await p.locator('#deityTabRelations .drel-rel-card').count() >= 3, 'Large relation cards inside dossier')
+    await p.locator('#deityTabRelations .drel-rel-card[data-open-id="deity08"]').click()
+    assert.match(await p.innerText('#detailTitle'), /Отец-Небо/)
+    await p.click('#detailBackBtn')
+    assert.match(await p.innerText('#detailTitle'), /Сестра-Луна/)
     await p.locator('#detailDialog [data-close="detailDialog"]').click()
-    await p.click('[data-deity-mode="cards"]')
+
+    // 6b. Verify space-saving UX: Catalog effects collapsed by default, empty Favorites hides filters
+    await p.click('.bottom-nav [data-nav="catalog"]')
+    assert.equal(await p.locator('#effectFiltersWrap').isVisible(), false, 'Catalog effects row collapsed by default to save vertical space')
+    await p.click('#catEffectsToggleBtn')
+    assert.equal(await p.locator('#effectFiltersWrap').isVisible(), true, 'Catalog effects row expands on click')
+    await p.click('#catEffectsToggleBtn')
+    await p.click('.bottom-nav [data-nav="reference"]')
 
     // 7. Split Map & Borderlands Guide + Interactive Map popup
     await p.click('[data-ref-tab="map"]')

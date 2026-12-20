@@ -35,12 +35,17 @@ export function renderFavorites(ctx: ReaderContext): void {
     `<option value="${esc(l.id)}" ${l.id === list.id ? 'selected' : ''}>${esc(l.name)} (${l.items.length})</option>`
   ).join('')
   $('favMarkersToggle').setAttribute('aria-pressed', String(list.markersOn))
-  $('favMarkersToggle').textContent = list.markersOn ? 'Отметки: вкл' : 'Отметки: выкл'
+  $('favMarkersToggle').textContent = list.markersOn ? 'Отметки: вкл' : 'Отметки'
   const hasAnyUsed = list.markersOn && Object.values(list.used || {}).some(v => v > 0)
   $('favMarkersReset').hidden = !hasAnyUsed
+  if ($('favResetRow')) $('favResetRow').hidden = !hasAnyUsed
   if ($('favSearch').value !== state.favFilters.search) $('favSearch').value = state.favFilters.search
   $('favSearchClear').hidden = !state.favFilters.search
   $('favSort').value = state.favFilters.sort
+  const isEmptyClean = list.items.length === 0 && !state.favFilters.search && !state.favFilters.type
+  if ($('favSearchWrap')) $('favSearchWrap').hidden = isEmptyClean
+  if ($('favTypeFilter')) $('favTypeFilter').hidden = isEmptyClean
+  if ($('favToolbar')) $('favToolbar').hidden = isEmptyClean
 
   const countsByType: Record<string, number> = { record: 0, equip: 0, cond: 0, deity: 0, trap: 0, monster: 0, custom: 0 }
   for (const k of list.items) {

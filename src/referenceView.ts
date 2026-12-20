@@ -1,7 +1,7 @@
 import { fold } from './db'
 import { esc } from './constants'
 import { areaTemplatesSVG, combatDiagramSVG } from './diagrams'
-import { renderDeityRelationsViewHTML } from './deityRelations'
+import { renderPantheonPairsModalHTML } from './deityRelations'
 import { fitQuickRow } from './uiHelpers'
 import type { ReaderContext } from './readerContext'
 
@@ -18,34 +18,6 @@ export function renderConditions(ctx: ReaderContext): void {
 
 export function renderDeities(ctx: ReaderContext): void {
   const { $, state, data, deitySearch } = ctx
-  const modeSeg = $('deityModeSeg')
-  if (modeSeg) {
-    for (const b of modeSeg.querySelectorAll('[data-deity-mode]') as NodeListOf<HTMLButtonElement>) {
-      b.setAttribute('aria-pressed', String(b.dataset.deityMode === ctx.deityViewMode))
-    }
-  }
-  const cardsWrap = $('deityCardsWrap')
-  const graphBox = $('deityGraphBox')
-  if (cardsWrap && graphBox) {
-    const isGraph = ctx.deityViewMode === 'graph'
-    cardsWrap.hidden = isGraph
-    graphBox.hidden = !isGraph
-    if (isGraph) {
-      graphBox.innerHTML = renderDeityRelationsViewHTML(
-        ctx.deityById,
-        ctx.assetUrl,
-        ctx.deityRelSubmode,
-        ctx.deityGraphSelected,
-        ctx.deityGraphFilter,
-        ctx.deityGraphHistory.length
-      )
-      const activeAv = graphBox.querySelector('.drel-avatar.is-active') as HTMLElement | null
-      if (activeAv) {
-        requestAnimationFrame(() => activeAv.scrollIntoView({ inline: 'center', block: 'nearest' }))
-      }
-      return
-    }
-  }
   const q = fold(state.refFilters.deitySearch)
   const words = q ? q.split(' ').filter(Boolean) : []
   const grp = state.refFilters.deityGroup
@@ -58,6 +30,12 @@ export function renderDeities(ctx: ReaderContext): void {
   $('deityCount').textContent = `Показано: ${rows.length} из ${data.deities.length}`
   ctx.grids.deity({ items: rows.map((r: any) => ctx.card('deity', r)) })
   requestAnimationFrame(() => fitQuickRow($('deityGroups')))
+}
+
+export function renderPantheonRelationsDialog(ctx: ReaderContext): void {
+  const body = ctx.$('deityRelationsBody')
+  if (!body) return
+  body.innerHTML = renderPantheonPairsModalHTML(ctx.deityById, ctx.assetUrl, ctx.deityGraphFilter)
 }
 
 export function renderTraps(ctx: ReaderContext): void {
@@ -279,6 +257,9 @@ export function renderReference(ctx: ReaderContext): void {
   if (activeTabBtn?.hidden) state.refTab = 'combat'
   for (const b of document.querySelectorAll('[data-ref-tab]') as NodeListOf<HTMLElement>) {
     b.setAttribute('aria-pressed', String(b.dataset.refTab === state.refTab))
+  }
+  if (activeTabBtn && !activeTabBtn.hidden) {
+    requestAnimationFrame(() => activeTabBtn.scrollIntoView({ inline: 'center', block: 'nearest' }))
   }
   for (const name of ['conditions', 'deities', 'traps', 'monsters', 'combat', 'map']) {
     $('ref-' + name).hidden = state.refTab !== name

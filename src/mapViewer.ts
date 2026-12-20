@@ -205,7 +205,7 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
       zoomMapBy(e.deltaY < 0 ? 1.22 : 0.82, e.clientX - rect.left, e.clientY - rect.top)
     }, { passive: false })
     stage.addEventListener('pointerdown', e => {
-      if ((e.target as HTMLElement | null)?.closest('#mapLocPill')) return
+      if ((e.target as HTMLElement | null)?.closest('#mapLocPill, .map-float-bar')) return
       stage.setPointerCapture(e.pointerId)
       mapState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (mapState.pointers.size === 1) {

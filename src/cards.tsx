@@ -10,7 +10,7 @@ type Ability=Item & {group:string;rank?:string;minimumLevel?:number;uses?:string
 type Equipment=Item & {category:string;price:string;rarity:string;text:string;description:string;special?:boolean;properties:string[]}
 type Illustrated=Item & {url:string}
 type Condition=Illustrated & {svg:string;chips:string[]}
-type Deity=Illustrated & {cultCount:number;faithGroup:string;epithets:string}
+type Deity=Illustrated & {cultCount:number;faithGroup:string;epithets:string;relSummary?:{kind:string;icon:string;count:number}[]}
 type Trap=Item & {category:string;categoryLabel:string;lethality:string;summary:string;source?:string;bookPage?:string;page?:number;url?:string}
 type Monster=Illustrated & {source?:string;page?:number}
 type Custom=Item & {text:string;category:string}
@@ -129,7 +129,7 @@ function PictureCard({card:c}:{card:Extract<Card,{kind:'cond'|'deity'|'monster'|
    {c.kind==='trap'&&<span className="trap-cat">{c.row.categoryLabel}</span>}
    <h3>{c.row.name}</h3>
    {c.kind==='cond'?<div className="cond-chips">{c.row.chips.map((s,i)=><span className="cond-chip" key={i}>{s}</span>)}</div>:
-    c.kind==='deity'?<span className="deity-epithet">{c.row.epithets}</span>:
+    c.kind==='deity'?<><span className="deity-epithet">{c.row.epithets}</span>{!!c.row.relSummary?.length&&<div className="deity-rel-mini">{c.row.relSummary.map(b=><span key={b.kind} className={'is-'+b.kind}>{b.icon} {b.count}</span>)}</div>}</>:
     c.kind==='trap'?<p className="trap-summary">{c.row.summary}</p>:null}
    <Note text={c.position?.note}/>
   </button>
@@ -149,7 +149,7 @@ function Empty({section,filtered}:{section:Section;filtered?:boolean}){
   return <div className="empty-box"><h3>{tr(msg)}</h3></div>
  }
  if(section==='favorites')return <div className="empty-box"><h3>{tr(filtered?'Ничего не найдено':'Список пока пуст')}</h3>
-  <p>{tr(filtered?'Попробуйте изменить поиск или фильтр по типу.':'Нажимайте ☆ на любых заклинаниях, оружии, состояниях или божествах — всё попадёт сюда.')}</p>
+  <p>{tr(filtered?'Попробуйте изменить поиск или фильтр по типу.':'Нажимайте ☆ на любых заклинаниях, оружии, состояниях или божествах - всё попадёт сюда.')}</p>
   <div className="empty-actions"><button type="button" className="btn-primary" data-nav="catalog">{tr('Открыть каталог')}</button>
    <button type="button" data-nav="equipment">{tr('Снаряжение')}</button><button type="button" id="favEmptyCustom">{tr('+ Своя карточка')}</button></div></div>
  const catalog=section==='catalog'

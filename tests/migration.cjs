@@ -26,6 +26,7 @@ async function server(root){
   const find=async text=>{await p.fill('#catSearch',text);await p.waitForSelector('#catGrid [data-key="record:468b0b53dec9"]')}
   await load(personal.url)
   await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+  await click('#catEffectsToggleBtn')
   for(const width of [320,360,390,1280]){
     await p.setViewportSize({width,height:780});await p.waitForTimeout(120)
     assert(await p.evaluate(()=>['catUsage','catGroups','catEffects'].every(id=>{const row=document.getElementById(id);return row.scrollWidth<=row.clientWidth+2&&new Set(Array.from(row.children,x=>x.offsetTop)).size===1})))
@@ -35,6 +36,7 @@ async function server(root){
   await click('#catMoreEffectsBtn')
   assert(await p.locator('#catEffectsMore').isVisible())
   await click('#catMoreEffectsBtn')
+  await click('#catEffectsToggleBtn')
   await find('фония');await find('грохочет каждое')
   await p.fill('#catSearch','');await p.waitForTimeout(100)
   const id='record:468b0b53dec9'
@@ -86,7 +88,9 @@ async function server(root){
   await p.screenshot({path:'.work/en.png'})
   await p.setViewportSize({width:320,height:720})
   await p.waitForTimeout(200)
+  await click('#catEffectsToggleBtn')
   assert(await p.evaluate(()=>['catUsage','catGroups','catEffects'].every(id=>document.getElementById(id).scrollWidth<=document.getElementById(id).clientWidth+2)))
+  await click('#catEffectsToggleBtn')
   assert.match(await p.innerText('#catCount'),/Showing 4 of 4/)
   await click('#catGrid .card-open')
   await p.waitForSelector('#detailTitle');await english('#detailDialog')

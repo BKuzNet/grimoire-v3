@@ -49,6 +49,22 @@ function bindHeaderEvents(ctx: ReaderContext): void {
   }
   $('browsePathsBtn').onclick = () => ctx.openBrowse('paths')
   $('browseTraditionsBtn').onclick = () => ctx.openBrowse('traditions')
+  if ($('catEffectsToggleBtn')) {
+    $('catEffectsToggleBtn').onclick = () => {
+      ctx.catEffectsOpen = !ctx.catEffectsOpen
+      ctx.renderCatalogControls()
+    }
+  }
+  if ($('deityRelationsBtn')) {
+    $('deityRelationsBtn').onclick = () => {
+      ctx.renderPantheonRelationsDialog()
+      const dlg = $('deityRelationsDialog') as HTMLDialogElement | null
+      if (dlg && !dlg.open) {
+        dlg.showModal()
+        dlg.scrollTop = 0
+      }
+    }
+  }
   $('browseBackBtn').onclick = () => {
     ctx.browseState.selected = ''
     ctx.renderBrowse()
@@ -531,51 +547,33 @@ function bindDocumentClicks(ctx: ReaderContext): void {
       }
       return
     }
-    const dm = target.closest<HTMLElement>('[data-deity-mode]')
-    if (dm) {
-      const nextMode = dm.dataset.deityMode === 'graph' ? 'graph' : 'cards'
-      if (ctx.deityViewMode !== nextMode) {
-        ctx.deityViewMode = nextMode
-        ctx.renderDeities()
-      }
-      return
-    }
-    const relSub = target.closest<HTMLElement>('[data-rel-submode]')
-    if (relSub) {
-      const nextSub = relSub.dataset.relSubmode === 'allPairs' ? 'allPairs' : 'byDeity'
-      if (ctx.deityRelSubmode !== nextSub) {
-        ctx.deityRelSubmode = nextSub
-        ctx.renderDeities()
-      }
-      return
-    }
-    if (target.closest('[data-rel-back]')) {
-      const prev = ctx.deityGraphHistory.pop()
-      if (prev) {
-        ctx.deityGraphSelected = prev
-        ctx.renderDeities()
-      }
-      return
-    }
-    const gDeity = target.closest<Element>('[data-graph-deity]')
-    if (gDeity) {
-      const nextId = gDeity.getAttribute('data-graph-deity') || ''
-      const switchByDeity = gDeity.getAttribute('data-switch-bydeity') === '1'
-      if (nextId) {
-        if (ctx.deityGraphSelected && ctx.deityGraphSelected !== nextId) {
-          ctx.deityGraphHistory.push(ctx.deityGraphSelected)
-          if (ctx.deityGraphHistory.length > 20) ctx.deityGraphHistory.shift()
+    const deityTab = target.closest<HTMLElement>('[data-deity-tab]')
+    if (deityTab) {
+      const isRel = deityTab.dataset.deityTab === 'relations'
+      const tabsWrap = deityTab.closest('.deity-dossier-tabs')
+      if (tabsWrap) {
+        for (const b of tabsWrap.querySelectorAll<HTMLButtonElement>('[data-deity-tab]')) {
+          b.setAttribute('aria-pressed', String(b.dataset.deityTab === deityTab.dataset.deityTab))
         }
-        ctx.deityGraphSelected = nextId
-        if (switchByDeity) ctx.deityRelSubmode = 'byDeity'
-        ctx.renderDeities()
       }
+      const aboutEl = $('deityTabAbout')
+      const relEl = $('deityTabRelations')
+      if (aboutEl) aboutEl.hidden = isRel
+      if (relEl) relEl.hidden = !isRel
+      return
+    }
+    const pairOpen = target.closest<HTMLElement>('[data-pair-open-deity]')
+    if (pairOpen) {
+      const did = pairOpen.dataset.pairOpenDeity || ''
+      const dlg = $('deityRelationsDialog') as HTMLDialogElement | null
+      if (dlg?.open) dlg.close()
+      if (did) void ctx.openDetail('deity', did)
       return
     }
     const gFilter = target.closest<HTMLElement>('[data-graph-filter]')
     if (gFilter) {
       ctx.deityGraphFilter = (gFilter.dataset.graphFilter || '') as any
-      ctx.renderDeities()
+      ctx.renderPantheonRelationsDialog()
       return
     }
     const dg = target.closest<HTMLElement>('[data-deity-group]')
@@ -911,6 +909,7 @@ function bindFavoritesEvents(ctx: ReaderContext): void {
   }
   $('favAddCustomBtn').onclick = () => ctx.openCustomDialog('')
   $('favNewListBtn').onclick = () => {
+    $('favListMenuDialog')?.close()
     const name = prompt(reader.ui === 'en' ? 'New list name' : 'Название нового списка (например: «Жрец Луны» или «На сессию»):', '')
     if (!name || !name.trim()) return
     const l = makeList(crypto.randomUUID(), name.trim().slice(0, 60))
@@ -1069,18 +1068,6 @@ function bindGlobalShortcuts(ctx: ReaderContext): void {
     if (ctx.$('artLightbox')?.open && ctx.lightboxGallery.length > 1) {
       if (e.key === 'ArrowLeft') { e.preventDefault(); ctx.stepLightboxGallery(-1); return }
       if (e.key === 'ArrowRight') { e.preventDefault(); ctx.stepLightboxGallery(1); return }
-    }
-    if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof Element) {
-      const gDeity = e.target.closest('[data-graph-deity]')
-      if (gDeity) {
-        const nextId = gDeity.getAttribute('data-graph-deity') || ''
-        if (nextId) {
-          e.preventDefault()
-          ctx.deityGraphSelected = nextId
-          ctx.renderDeities()
-          return
-        }
-      }
     }
     if ((e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
       if (document.querySelector('dialog[open]')) return

@@ -46,18 +46,21 @@ function CatalogScreen() {
   <div id="catCrossHints" className="cross-hints" hidden></div>
   <div id="catGroups" className="quick-row" role="group" aria-label="Категории способностей"></div>
   <div id="catUsage" className="usage-row" role="group" aria-label="Способ применения"></div>
-  <div id="effectFilters"/>
-  <div id="catEffectModeRow" className="mode-row" hidden>
-   <span>Совпадение эффектов:</span>
-   <div className="seg-pair" role="group" aria-label="Режим совпадения эффектов">
-    <button type="button" data-cat-tag-mode="any" aria-pressed="false">Один из</button>
-    <button type="button" data-cat-tag-mode="all" aria-pressed="true">Все сразу</button>
+  <div id="effectFiltersWrap" hidden>
+   <div id="effectFilters"/>
+   <div id="catEffectModeRow" className="mode-row" hidden>
+    <span>Совпадение эффектов:</span>
+    <div className="seg-pair" role="group" aria-label="Режим совпадения эффектов">
+     <button type="button" data-cat-tag-mode="any" aria-pressed="false">Один из</button>
+     <button type="button" data-cat-tag-mode="all" aria-pressed="true">Все сразу</button>
+    </div>
    </div>
   </div>
   <div id="catActiveChips" className="active-chips" hidden></div>
   <div className="toolbar">
    <span id="catCount" className="result-count" role="status" aria-live="polite"></span>
    <div className="toolbar-actions">
+    <button type="button" id="catEffectsToggleBtn" aria-pressed="false">Эффекты ▾</button>
     <button type="button" id="browsePathsBtn">Пути</button>
     <button type="button" id="browseTraditionsBtn">Традиции</button>
     <button type="button" className="btn-link" id="catResetBtn" hidden>Сбросить</button>
@@ -117,7 +120,7 @@ function ReferenceScreen() {
    <button type="button" role="tab" data-ref-tab="traps" aria-pressed="false">Ловушки</button>
    <button type="button" role="tab" data-ref-tab="monsters" aria-pressed="false">Монстры</button>
    <button type="button" role="tab" data-ref-tab="combat" aria-pressed="false">Правила</button>
-   <button type="button" role="tab" data-ref-tab="map" aria-pressed="false">Карта</button>
+   <button type="button" role="tab" data-ref-tab="map" aria-pressed="false">Мир</button>
   </div>
 
   
@@ -135,25 +138,21 @@ function ReferenceScreen() {
 
   
   <div id="ref-deities" hidden>
-   <div className="deity-mode-bar">
-    <div className="seg-pair" id="deityModeSeg" role="group" aria-label="Вид раздела божеств">
-     <button type="button" data-deity-mode="cards" aria-pressed="true">Карты</button>
-     <button type="button" data-deity-mode="graph" aria-pressed="false">Связи и вражда</button>
+   <div className="search-bar">
+    <div className="search-field">
+     <svg className="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+     <input id="deitySearch" type="search" maxLength={100} placeholder="Имя бога, символ, культ, сфера..." aria-label="Поиск божеств"/>
+     <button type="button" className="search-clear" id="deitySearchClear" aria-label="Очистить поиск" hidden>×</button>
     </div>
    </div>
-   <div id="deityCardsWrap">
-    <div className="search-bar">
-     <div className="search-field">
-      <svg className="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-      <input id="deitySearch" type="search" maxLength={100} placeholder="Имя бога, символ, культ, сфера..." aria-label="Поиск божеств"/>
-      <button type="button" className="search-clear" id="deitySearchClear" aria-label="Очистить поиск" hidden>×</button>
-     </div>
+   <div id="deityGroups" className="quick-row" role="group" aria-label="Группы верований"></div>
+   <div className="toolbar">
+    <span id="deityCount" className="result-count" role="status"></span>
+    <div className="toolbar-actions">
+     <button type="button" id="deityRelationsBtn">Связи пантеона (36)</button>
     </div>
-    <div id="deityGroups" className="quick-row" role="group" aria-label="Группы верований"></div>
-    <div className="toolbar"><span id="deityCount" className="result-count" role="status"></span></div>
-    <div id="deityGrid" className="deity-grid"></div>
    </div>
-   <div id="deityGraphBox" hidden></div>
+   <div id="deityGrid" className="deity-grid"></div>
   </div>
 
   <div id="ref-traps" hidden>
@@ -198,27 +197,24 @@ function ReferenceScreen() {
   
   <div id="ref-map" hidden>
    <div className="deity-mode-bar">
-    <div id="mapModeSeg" className="deity-mode-seg" role="group" aria-label="Карта и путеводитель">
+    <div id="mapModeSeg" className="seg-tabs" role="group" aria-label="Карта и путеводитель">
      <button type="button" data-map-mode="map" aria-pressed="true">Карта</button>
      <button type="button" data-map-mode="guide" aria-pressed="false">Путеводитель</button>
     </div>
    </div>
    <div id="mapViewWrap">
     <div className="map-shell">
-     <div className="map-toolbar">
-      <span className="tiny muted">Тапните по месту на карте · тяните и приближайте пальцами</span>
-      <div className="map-controls">
-       <button type="button" id="mapHintsBtn" aria-pressed="false">Места</button>
-       <button type="button" id="mapZoomOut" aria-label="Уменьшить карту">−</button>
-       <button type="button" id="mapZoomReset">Сброс</button>
-       <button type="button" id="mapZoomIn" aria-label="Увеличить карту">+</button>
-       <button type="button" id="mapFullBtn">Крупно</button>
-      </div>
-     </div>
      <div id="mapStage" className="map-stage" aria-label="Интерактивная карта Пограничья">
       <div id="mapCanvas" className="map-canvas">
        <img id="mapImg" alt="Карта Пограничья" draggable="false"/>
        <svg id="mapHotspots" className="map-hotspots" aria-label="Места на карте"></svg>
+      </div>
+      <div className="map-float-bar" data-no-swipe="1">
+       <button type="button" id="mapHintsBtn" aria-pressed="false">Места</button>
+       <button type="button" id="mapZoomOut" aria-label="Уменьшить карту">−</button>
+       <button type="button" id="mapZoomIn" aria-label="Увеличить карту">+</button>
+       <button type="button" id="mapZoomReset">Сброс</button>
+       <button type="button" id="mapFullBtn">Крупно</button>
       </div>
       <div id="mapLocPill" className="map-loc-pill" hidden></div>
      </div>
@@ -247,16 +243,15 @@ function FavoritesScreen() {
   <div className="fav-header">
    <div className="fav-list-row">
     <select id="favListSelect" aria-label="Выбрать список избранного"></select>
+    <button type="button" id="favMarkersToggle" aria-pressed="false" title="Отметки применений">Отметки</button>
+    <button type="button" className="btn-icon" id="favAddCustomBtn" aria-label="Своя карточка" title="Своя карточка">+</button>
     <button type="button" className="btn-icon" id="favListMenuBtn" aria-label="Управление списком" title="Управление списком">⋯</button>
    </div>
-   <div className="fav-actions">
-    <button type="button" id="favNewListBtn">+ Список</button>
-    <button type="button" id="favAddCustomBtn">+ Своя карточка</button>
-    <button type="button" id="favMarkersToggle" aria-pressed="false">Отметки: выкл</button>
+   <div id="favResetRow" className="fav-actions" hidden>
     <button type="button" id="favMarkersReset" hidden>Сбросить отметки</button>
    </div>
   </div>
-  <div className="search-bar">
+  <div id="favSearchWrap" className="search-bar">
    <div className="search-field">
     <svg className="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
     <input id="favSearch" type="search" maxLength={140} placeholder="Поиск в текущем списке..." aria-label="Поиск в избранном"/>
@@ -264,7 +259,7 @@ function FavoritesScreen() {
    </div>
   </div>
   <div id="favTypeFilter" className="chip-strip" role="group" aria-label="Фильтр по типу в избранном"></div>
-  <div className="toolbar">
+  <div id="favToolbar" className="toolbar">
    <span id="favCount" className="result-count" role="status"></span>
    <div className="toolbar-actions">
     <select id="favSort" aria-label="Сортировка избранного" style={{"width": "auto", "minHeight": "36px", "padding": "4px 10px", "fontSize": "12px"}}>
@@ -289,13 +284,16 @@ function DetailDialog() {
    <p className="dialog-head-title" id="detailCrumb"></p>
   </div>
   <div className="dialog-head-actions">
-   <button type="button" id="detailCompareBtn" style={{"minHeight": "38px", "padding": "5px 9px", "fontSize": "12px"}} title="Сравнить с другой карточкой">Сравнить</button>
-   <button type="button" id="shareCard" hidden>Поделиться</button><button type="button" id="detailCopyBtn" style={{"minHeight": "38px", "padding": "5px 10px", "fontSize": "12px"}}>Копировать</button>
    <button type="button" className="btn-icon" id="detailStarBtn" aria-label="В избранное" aria-pressed="false">☆</button>
    <button type="button" className="btn-icon" data-close="detailDialog" aria-label="Закрыть">×</button>
   </div>
  </div>
  <div id="detailRollBar" className="roll-bar" hidden></div>
+ <div className="detail-tools-bar">
+  <button type="button" id="detailCompareBtn" title="Сравнить с другой карточкой">Сравнить</button>
+  <button type="button" id="detailCopyBtn">Копировать</button>
+  <button type="button" id="shareCard" hidden>Поделиться</button>
+ </div>
  <div id="detailBody" className="dialog-content"></div>
 </dialog>
  )
@@ -345,6 +343,19 @@ function CompareDialog() {
  </div>
  <div id="compareRollBar" className="roll-bar" hidden></div>
  <div id="compareBody" className="dialog-content"></div>
+</dialog>
+ )
+}
+
+function DeityRelationsDialog() {
+ return (
+<dialog id="deityRelationsDialog" aria-label="Связи и вражда божеств">
+ <div className="sheet-handle" aria-hidden="true"></div>
+ <div className="dialog-head">
+  <p className="dialog-head-title" style={{"fontSize": "14px", "fontWeight": "700", "color": "var(--ink)"}}>Связи и вражда пантеона</p>
+  <button type="button" className="btn-icon" data-close="deityRelationsDialog" aria-label="Закрыть связи пантеона">×</button>
+ </div>
+ <div id="deityRelationsBody" className="dialog-content"></div>
 </dialog>
  )
 }
@@ -477,6 +488,7 @@ function FavListMenuDialog() {
   <button type="button" className="btn-icon" data-close="favListMenuDialog" aria-label="Закрыть">×</button>
  </div>
  <div className="dialog-content form-stack">
+  <button type="button" id="favNewListBtn">+ Новый список</button>
   <button type="button" id="favRenameListBtn">Переименовать список</button>
   <button type="button" id="favExportListBtn">Поделиться списком (JSON)</button>
   <button type="button" id="favImportListBtn">Добавить список из файла</button>
@@ -556,7 +568,7 @@ function InfoDialog({packages}:{packages:React.ReactNode}) {
  <div className="dialog-content form-stack">
   <div>
    <div className="eyebrow">Офлайн-справочник игрока</div>
-   <h2 style={{"marginBottom": "6px"}}>Гримуар 3.4.3</h2>
+   <h2 style={{"marginBottom": "6px"}}>Гримуар 3.5.0</h2>
    <p id="aboutCoverage" className="tiny muted" style={{"margin": "0"}}></p>
   </div>
   {packages}
@@ -605,6 +617,7 @@ export function Views({navigation,packages}:{navigation:React.ReactNode,packages
 <OmniDialog/>
 <BrowseDialog/>
 <CompareDialog/>
+<DeityRelationsDialog/>
 <MapLocDialog/>
 <ArtLightbox/>
 <CatFilterSheet/>

@@ -1,5 +1,5 @@
 import { TRAP_LETHALITY_LABEL, esc, groupOf } from './constants'
-import { renderDeityRelationsBadges } from './deityRelations'
+import { edgesForDeity, renderDeityDossierRelationsHTML } from './deityRelations'
 import { formatEquipmentParagraphs, isEquipmentTextRedundant } from './equipmentUtils'
 import { animateConditionHero, animateDeityFlip, animateDetailSlide, animateLightboxFlyIn, animateTrapPulse } from './motion'
 import type { ReaderContext } from './readerContext'
@@ -192,6 +192,8 @@ export async function openDetail(
     if (!d) return
     crumb = `${d.kind} · ${d.faithGroup}`
     const cultCount = d.tradition ? data.records.filter((r: any) => r.tradition === d.tradition).length : 0
+    const rels = edgesForDeity(d.id)
+    const relCardsHtml = renderDeityDossierRelationsHTML(d.id, ctx.deityById, ctx.assetUrl)
     html = `<div class="detail-hero">
       <button type="button" class="detail-art-btn is-tarot" data-lightbox-img="${ctx.assetUrl(d.img)}" data-lightbox-title="${esc(d.name)}" data-lightbox-note="${esc(d.artNote)}">
        <img src="${ctx.assetUrl(d.img)}" alt="${esc(d.name)}">
@@ -208,13 +210,21 @@ export async function openDetail(
       ${cultCount ? `<button type="button" class="btn-primary" data-explore-tradition="${esc(d.tradition)}">Заклинания и таланты культа (${cultCount})</button>` : ''}
       ${multiListBtn}
      </div>
-     <div class="dossier-grid">
-      <div class="dossier-block"><h4>Кто почитает и где искать</h4><p>${esc(d.worshipers)}</p></div>
-      <div class="dossier-block"><h4>Культы и служители</h4><p>${esc(d.cults)}</p></div>
-      <div class="dossier-block"><h4>Символы и знаки</h4><p>${esc(d.symbols)}</p></div>
-      <div class="dossier-block"><h4>Облик и аватар</h4><p>${esc(d.appearance)}</p></div>
-      <div class="dossier-block"><h4>Связи и противники</h4><p>${ctx.richDeityRelations(d.relations, d.id)}</p>${renderDeityRelationsBadges(d.id, ctx.deityById)}</div>
+     ${rels.length ? `
+     <div class="seg-tabs deity-dossier-tabs" role="tablist" aria-label="Разделы досье божества">
+      <button type="button" role="tab" data-deity-tab="about" aria-pressed="true">О божестве</button>
+      <button type="button" role="tab" data-deity-tab="relations" aria-pressed="false">Связи (${rels.length})</button>
+     </div>` : ''}
+     <div id="deityTabAbout">
+      <div class="dossier-grid">
+       <div class="dossier-block"><h4>Кто почитает и где искать</h4><p>${esc(d.worshipers)}</p></div>
+       <div class="dossier-block"><h4>Культы и служители</h4><p>${esc(d.cults)}</p></div>
+       <div class="dossier-block"><h4>Символы и знаки</h4><p>${esc(d.symbols)}</p></div>
+       <div class="dossier-block"><h4>Облик и аватар</h4><p>${esc(d.appearance)}</p></div>
+       <div class="dossier-block"><h4>Связи и противники</h4><p>${ctx.richDeityRelations(d.relations, d.id)}</p></div>
+      </div>
      </div>
+     ${rels.length ? `<div id="deityTabRelations" class="deity-tab-rels" hidden>${relCardsHtml}</div>` : ''}
      ${noteSectionHTML(ctx, itemKey)}
      <div class="detail-source"><strong>Источники:</strong> ${esc(d.sourcePages)}<br><strong>Иллюстрация:</strong> ${esc(d.artNote)} (художественная визуализация для карт, не официальный арт).</div>`
   } else if (kind === 'trap') {

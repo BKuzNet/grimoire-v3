@@ -269,8 +269,35 @@ function bindLightboxGallerySwipes(ctx: ReaderContext): void {
   ctx.$('artLightboxNext')?.addEventListener('click', () => ctx.stepLightboxGallery(1))
 }
 
+function bindScrollChrome(ctx: ReaderContext): void {
+  let lastY = window.scrollY
+  let ticking = false
+  window.addEventListener('scroll', () => {
+    if (ticking) return
+    ticking = true
+    requestAnimationFrame(() => {
+      ticking = false
+      const y = window.scrollY
+      const dy = y - lastY
+      lastY = y
+      if (document.querySelector('dialog[open]') || (ctx.state.tab === 'reference' && ctx.state.refTab === 'map' && ctx.mapViewMode === 'map')) {
+        document.body.classList.remove('mast-hidden')
+        return
+      }
+      if (y < 44) {
+        document.body.classList.remove('mast-hidden')
+      } else if (dy > 10 && y > 64) {
+        document.body.classList.add('mast-hidden')
+      } else if (dy < -8) {
+        document.body.classList.remove('mast-hidden')
+      }
+    })
+  }, { passive: true })
+}
+
 export function bindGestures(ctx: ReaderContext): void {
   trackMultiTouch()
+  bindScrollChrome(ctx)
 
   // 1. Swipe-down-to-close on every modal dialog & bottom sheet (blocked when zoomed)
   for (const dlg of document.querySelectorAll<HTMLDialogElement>('dialog')) {

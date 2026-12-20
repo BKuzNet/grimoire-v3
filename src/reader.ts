@@ -12,7 +12,8 @@ import { buildPlainCopyText as buildPlainCopyTextBase } from './plainCopy'
 import type { CardPosition, ReaderContext } from './readerContext'
 import { recordRecent, renderCatalog, renderCatalogControls, renderCrossHints, renderRecentStrip } from './catalogView'
 import { renderEquipment, renderEquipmentControls } from './equipmentView'
-import { renderCombat, renderConditions, renderDeities, renderGuide, renderMonsters, renderReference, renderTraps, updateBoonUI } from './referenceView'
+import { renderCombat, renderConditions, renderDeities, renderGuide, renderMonsters, renderPantheonRelationsDialog, renderReference, renderTraps, updateBoonUI } from './referenceView'
+import { deityRelationSummary } from './deityRelations'
 import { defaultMarkerCount, openAssignLists, openCustomDialog, openTagEditor, renderFavorites, toggleStar, updateNavFavBadge } from './favoritesView'
 import { openArtLightbox, openDetail, stepLightboxGallery } from './detailView'
 import { openBrowse, openOmniSearch, renderBrowse, renderCompareDialog, renderOmniResults, updateCompareUI } from './modalsView'
@@ -175,7 +176,12 @@ export function boot(reader: Reader): void {
       else if (kind === 'record') row = { ...r, group: r.tradition || r.path || r.ancestry || groupOf(r), tags: ctx.tagsOf(r) }
       else if (kind === 'equip') row = { ...r, description: expandReq(r.text), properties: eqPropsCache.get(r.id) || [] }
       else if (kind === 'cond' || kind === 'deity' || kind === 'monster') {
-        row = { ...r, url: assetUrl(r.img), cultCount: r.tradition ? DATA.records.filter((x: any) => x.tradition === r.tradition).length : 0 }
+        row = {
+          ...r,
+          url: assetUrl(r.img),
+          cultCount: r.tradition ? DATA.records.filter((x: any) => x.tradition === r.tradition).length : 0,
+          relSummary: kind === 'deity' ? deityRelationSummary(r.id) : undefined
+        }
       } else if (kind === 'trap') {
         row = { ...r, url: r.img ? assetUrl(r.img) : '' }
       }
@@ -201,12 +207,9 @@ export function boot(reader: Reader): void {
     visibleMonsterIds: [],
     lightboxGallery: [],
     lightboxIndex: -1,
-    deityViewMode: 'cards',
-    deityRelSubmode: 'byDeity',
-    deityGraphSelected: 'deity01',
-    deityGraphHistory: [],
     deityGraphFilter: '',
     mapViewMode: 'map',
+    catEffectsOpen: false,
     combatRendered: false,
     requestSerial: 0,
 
@@ -243,6 +246,7 @@ export function boot(reader: Reader): void {
       void ctx.syncWakeLock()
     },
     switchTab: nextTab => {
+      document.body.classList.remove('mast-hidden')
       const changed = ctx.state.tab !== nextTab
       if (changed) {
         ctx.tabScrolls[ctx.state.tab] = window.scrollY
@@ -276,6 +280,7 @@ export function boot(reader: Reader): void {
     renderEquipment: () => renderEquipment(ctx),
     renderConditions: () => renderConditions(ctx),
     renderDeities: () => renderDeities(ctx),
+    renderPantheonRelationsDialog: () => renderPantheonRelationsDialog(ctx),
     renderTraps: () => renderTraps(ctx),
     renderMonsters: (resetLimit = false) => renderMonsters(ctx, resetLimit),
     updateBoonUI: () => updateBoonUI(ctx),

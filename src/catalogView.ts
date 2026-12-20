@@ -141,6 +141,13 @@ export function renderCatalogControls(ctx: ReaderContext): void {
     const on = val === '' ? !f.actions.length : f.actions.includes(val)
     b.setAttribute('aria-pressed', String(on))
   }
+  const showEffects = ctx.catEffectsOpen || f.tags.length > 0
+  if ($('effectFiltersWrap')) $('effectFiltersWrap').hidden = !showEffects
+  const effBtn = $('catEffectsToggleBtn')
+  if (effBtn) {
+    effBtn.setAttribute('aria-pressed', String(showEffects))
+    effBtn.textContent = f.tags.length ? `Эффекты (${f.tags.length})` : (showEffects ? 'Эффекты ▴' : 'Эффекты ▾')
+  }
   ctx.renderEffects({ selected: [...f.tags], quick: QUICK_TAGS, all: TAGS, expanded: f.tagsExpanded })
   $('catEffectModeRow').hidden = f.tags.length < 2
   for (const b of document.querySelectorAll('[data-cat-tag-mode]') as NodeListOf<HTMLElement>) {
