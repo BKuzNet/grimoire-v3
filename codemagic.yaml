@@ -1,0 +1,32 @@
+workflows:
+  ios-simulator:
+    name: Grimoire iOS simulator
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+      node: 24
+    scripts:
+      - name: Install packages and build the demo
+        script: npm install && npm run check && npm run build:store && node tools/capacitor.mjs ios
+      - name: Compile with Xcode
+        script: |
+          cd ios/App
+          if [ -d App.xcworkspace ]; then
+            xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ../../build CODE_SIGNING_ALLOWED=NO build
+          else
+            xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ../../build CODE_SIGNING_ALLOWED=NO build
+          fi
+    artifacts:
+      - build/Build/Products/Debug-iphonesimulator/*.app
+  android:
+    name: Grimoire Android bundle
+    environment:
+      java: 21
+      node: 24
+    scripts:
+      - name: Assemble public content
+        script: npm install && npm run check && npm run build:store && node tools/capacitor.mjs android
+      - name: Assemble Play bundle for signing
+        script: cd android && chmod +x gradlew && ./gradlew bundleRelease
+    artifacts:
+      - android/app/build/outputs/bundle/release/*.aab

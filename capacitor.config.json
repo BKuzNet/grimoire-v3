@@ -1,0 +1,1 @@
+{"appId":"app.grimoire.reader","appName":"Гримуар","webDir":"dist","server":{"androidScheme":"https"},"plugins":{"CapacitorSQLite":{"iosDatabaseLocation":"Library/CapacitorDatabase","iosIsEncryption":false,"androidIsEncryption":false}}}

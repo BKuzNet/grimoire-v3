@@ -1,0 +1,20 @@
+{
+  "name":"grimoire-v3","private":true,"version":"3.2.0","type":"module",
+  "scripts":{
+    "pack":"node tools/pack.mjs",
+    "build":"node tools/build.mjs",
+    "build:store":"node tools/pack.mjs --demo && vite build && node tools/sw.mjs dist",
+    "dev":"vite",
+    "check":"tsc --noEmit",
+    "test":"node tests/sql.mjs && node tests/profiles.mjs && node tests/parity.cjs && node tests/migration.cjs && node tests/bridge.cjs && node tests/supplements.cjs && node tests/audit303.cjs && node tests/audit304.cjs && node tests/trapsMonsters.cjs",
+    "native":"npm run build:store && cap sync"
+  },
+  "dependencies":{
+    "react":"^19.3.1","react-dom":"^19.3.1","jszip":"3.10.2","zod":"^4.6.7",
+    "@capacitor/core":"^8.0.0","@capacitor/android":"^8.0.0","@capacitor/ios":"^8.0.0",
+    "@capacitor/app":"^8.0.0","@capacitor/share":"^8.0.0","@capacitor/haptics":"^8.0.0",
+    "@capacitor/filesystem":"^8.0.0","@capacitor-community/keep-awake":"^8.0.0",
+    "@capacitor-community/sqlite":"^8.0.0"
+  },
+  "devDependencies":{"@capacitor/cli":"^8.0.0","typescript":"~6.0.3","esbuild":"^0.28.2","vite":"^8.0.0","@types/react":"^19.3.4","@types/react-dom":"^19.0.0","playwright":"^1.55.0"}
+}
