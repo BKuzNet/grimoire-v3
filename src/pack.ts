@@ -48,8 +48,8 @@ export async function unpack(buffer:ArrayBuffer):Promise<Pack>{
  }
  const media:Pack['media']={},collections:Pack['collections']={}
  const mediaFiles=entries.filter(e=>e.name.startsWith('media/'))
- for(let i=0;i<mediaFiles.length;i+=16){
-  await Promise.all(mediaFiles.slice(i,i+16).map(async file=>{
+ for(let i=0;i<mediaFiles.length;i+=4){
+  await Promise.all(mediaFiles.slice(i,i+4).map(async file=>{
    const buf=await checked(file.name)
    if(utf.decode(buf.slice(0,4))!=='RIFF'||utf.decode(buf.slice(8,12))!=='WEBP')throw Error('WebP')
    const blob=new Blob([buf],{type:'image/webp'})
