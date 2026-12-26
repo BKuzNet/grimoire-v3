@@ -322,7 +322,7 @@ function startStaticServer(dir) {
       document.getElementById('guideSearchClear').click();
       return { mapW, guideCards, filteredGuide };
     })()`);
-    assert.equal(mapGuide.mapW, 2400);
+    assert.equal(mapGuide.mapW, 4096);
     assert.equal(mapGuide.guideCards, 5, '5 Borderlands guide cards under map');
     assert.equal(mapGuide.filteredGuide, 1, 'Guide search narrows to Saim Green');
     await cdp.eval(`document.querySelector('.guide-section').scrollIntoView()`);

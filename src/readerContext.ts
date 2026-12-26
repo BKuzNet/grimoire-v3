@@ -139,6 +139,7 @@ export interface ReaderContext {
   visibleFavorites: string[]
   visibleMonsterIds: string[]
   lightboxGallery: string[]
+  lightboxGalleryKind: 'monster' | 'deity'
   lightboxIndex: number
   deityGraphFilter: '' | RelationKind
   mapViewMode: 'map' | 'guide'
@@ -176,8 +177,9 @@ export interface ReaderContext {
   openTagEditor: (rid: string) => void
   openAssignLists: (itemKey: string) => void
   openDetail: (kind: string, id: string, opts?: { pushHistory?: boolean; scrollTop?: number; sourceEl?: HTMLElement | null; slideDir?: 'in' | 'back' }) => Promise<void>
-  openArtLightbox: (title: string, src: string, note?: string, starKey?: string, sourceEl?: HTMLElement | null, description?: string, galleryIds?: string[], galleryIndex?: number) => void
+  openArtLightbox: (title: string, src: string, note?: string, starKey?: string, sourceEl?: HTMLElement | null, description?: string, galleryIds?: string[], galleryIndex?: number, galleryKind?: 'monster' | 'deity') => void
   stepLightboxGallery: (delta: number) => void
+  stepDeityDossier: (delta: number) => void
   openOmniSearch: (initial?: string) => void
   renderOmniResults: () => void
   openBrowse: (mode: 'paths' | 'traditions', selected?: string) => void

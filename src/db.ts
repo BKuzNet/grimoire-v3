@@ -54,7 +54,8 @@ export async function openReader(){
  }
  let active=await read('meta','active')
  const ui:string=await read('meta','ui')||'ru'
- const bundled=async()=>unpack(window.__pack?Uint8Array.from(atob(window.__pack),c=>c.charCodeAt(0)).buffer:await fetchPack(__PERSONAL__?'Shadow-RU.gpack':'demo.gpack'))
+ const decodePack=(b64:string)=>{const bin=atob(b64),out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out.buffer}
+ const bundled=async()=>unpack(window.__pack?decodePack(window.__pack):await fetchPack(__PERSONAL__?'Shadow-RU.gpack':'demo.gpack'))
  const newer=(a:string,b:string)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const diff=(x[i]||0)-(y[i]||0);if(diff)return diff>0}return false}
  if(!active){
   const pack=await bundled()

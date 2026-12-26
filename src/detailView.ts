@@ -1,7 +1,7 @@
 import { esc, groupOf } from './constants'
 import { edgesForDeity, renderDeityDossierRelationsHTML } from './deityRelations'
 import { formatEquipmentParagraphs, isEquipmentTextRedundant } from './equipmentUtils'
-import { animateConditionHero, animateDeityFlip, animateDetailSlide, animateLightboxFlyIn } from './motion'
+import { animateConditionHero, animateDeityFlip, animateDetailSlide, animateLightboxFlyIn, animateLightboxStep, isMotionEnabled, triggerClass } from './motion'
 import type { ReaderContext } from './readerContext'
 
 export function noteSectionHTML(ctx: ReaderContext, itemKey: string): string {
@@ -194,8 +194,16 @@ export async function openDetail(
     const cultCount = d.tradition ? data.records.filter((r: any) => r.tradition === d.tradition).length : 0
     const rels = edgesForDeity(d.id)
     const relCardsHtml = renderDeityDossierRelationsHTML(d.id, ctx.deityById, ctx.assetUrl)
-    html = `<div class="detail-hero">
-      <button type="button" class="detail-art-btn is-tarot" data-lightbox-img="${ctx.assetUrl(d.img)}" data-lightbox-title="${esc(d.name)}" data-lightbox-note="${esc(d.artNote)}">
+    const allDeities = data.deities || []
+    const deityIdx = allDeities.findIndex((x: any) => x.id === d.id)
+    const deityPager = allDeities.length > 1 && deityIdx >= 0 ? `
+     <div class="deity-pager" aria-label="Перелистывание божеств">
+      <button type="button" data-deity-step="-1" aria-label="Предыдущее божество">‹ Пред.</button>
+      <span>${deityIdx + 1} / ${allDeities.length}</span>
+      <button type="button" data-deity-step="1" aria-label="Следующее божество">След. ›</button>
+     </div>` : ''
+    html = `${deityPager}<div class="detail-hero">
+      <button type="button" class="detail-art-btn is-tarot" data-lightbox-deity="${esc(d.id)}" data-lightbox-img="${ctx.assetUrl(d.img)}" data-lightbox-title="${esc(d.name)}" data-lightbox-note="${esc(d.artNote)}">
        <img src="${ctx.assetUrl(d.img)}" alt="${esc(d.name)}">
       </button>
       <div>
@@ -285,10 +293,12 @@ export function openArtLightbox(
   sourceEl: HTMLElement | null = null,
   description = '',
   galleryIds: string[] = [],
-  galleryIndex = -1
+  galleryIndex = -1,
+  galleryKind: 'monster' | 'deity' = 'monster'
 ): void {
   const { $ } = ctx
   ctx.lightboxGallery = galleryIds
+  ctx.lightboxGalleryKind = galleryKind
   ctx.lightboxIndex = galleryIndex
   $('artLightboxTitle').textContent = title
   $('artLightboxImg').src = src
@@ -333,25 +343,84 @@ export function openArtLightbox(
   if (!wasOpen) dlg.showModal()
   dlg.scrollTop = 0
   if (sourceEl && !wasOpen) animateLightboxFlyIn(sourceEl, $('artLightboxImg'))
+  // Preload neighbor images for instant zero-flicker swipes in HD
+  if (galleryIds.length > 1 && galleryIndex >= 0) {
+    const map = galleryKind === 'deity' ? ctx.deityById : ctx.monsterById
+    for (const step of [-1, 1]) {
+      const nbId = galleryIds[(galleryIndex + step + galleryIds.length) % galleryIds.length]
+      const nb = map.get(nbId)
+      if (nb?.img) {
+        const pre = new Image()
+        pre.src = ctx.assetUrl(nb.img)
+      }
+    }
+  }
 }
+
+let lightboxStepBusy = false
 
 export function stepLightboxGallery(ctx: ReaderContext, delta: number): void {
   const gallery = ctx.lightboxGallery
-  if (!gallery.length || ctx.lightboxIndex < 0) return
+  if (!gallery.length || ctx.lightboxIndex < 0 || lightboxStepBusy) return
   const nextIdx = (ctx.lightboxIndex + delta + gallery.length) % gallery.length
   const id = gallery[nextIdx]
-  const m = ctx.monsterById.get(id)
-  if (!m) return
-  ctx.recordRecent('monster', id)
-  openArtLightbox(
-    ctx,
-    m.name,
-    ctx.assetUrl(m.img),
-    `${m.source || ctx.reader.info.name}${m.page ? ' · с. ' + m.page : ''}`,
-    `monster:${id}`,
-    null,
-    m.description || '',
-    gallery,
-    nextIdx
-  )
+  const gKind = ctx.lightboxGalleryKind || 'monster'
+  const item = gKind === 'deity' ? ctx.deityById.get(id) : ctx.monsterById.get(id)
+  if (!item) return
+  ctx.recordRecent(gKind, id)
+
+  const commit = () => {
+    if (gKind === 'deity') {
+      openArtLightbox(
+        ctx,
+        item.name,
+        ctx.assetUrl(item.img),
+        item.artNote || `${item.kind || ''} · ${item.faithGroup || ''}`,
+        `deity:${id}`,
+        null,
+        item.summary || '',
+        gallery,
+        nextIdx,
+        'deity'
+      )
+    } else {
+      openArtLightbox(
+        ctx,
+        item.name,
+        ctx.assetUrl(item.img),
+        `${item.source || ctx.reader.info.name}${item.page ? ' · с. ' + item.page : ''}`,
+        `monster:${id}`,
+        null,
+        item.description || '',
+        gallery,
+        nextIdx,
+        'monster'
+      )
+    }
+    triggerClass(ctx.$('artLightboxDesc'), 'lightbox-desc-in', 240)
+  }
+
+  const img = ctx.$('artLightboxImg') as HTMLImageElement | null
+  if (!img || !isMotionEnabled()) {
+    commit()
+    return
+  }
+  lightboxStepBusy = true
+  animateLightboxStep(img, delta > 0 ? 1 : -1, commit, () => {
+    lightboxStepBusy = false
+  })
+}
+
+export function stepDeityDossier(ctx: ReaderContext, delta: number): void {
+  if (ctx.currentDetail?.kind !== 'deity') return
+  const list = ctx.data.deities || []
+  if (list.length < 2) return
+  const curIdx = list.findIndex((d: any) => d.id === ctx.currentDetail?.id)
+  if (curIdx < 0) return
+  const next = list[(curIdx + delta + list.length) % list.length]
+  if (!next) return
+  void ctx.openDetail('deity', next.id, {
+    pushHistory: false,
+    slideDir: delta > 0 ? 'in' : 'back'
+  })
 }

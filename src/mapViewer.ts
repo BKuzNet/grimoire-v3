@@ -30,7 +30,7 @@ function normLoc(s: string): string {
 
 export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMapUrl: () => string) {
   const mapState: MapState = {
-    scale: 1, minScale: 0.2, maxScale: 4, x: 0, y: 0, ready: false,
+    scale: 1, minScale: 0.1, maxScale: 2.6, x: 0, y: 0, ready: false,
     pointers: new Map(), startDist: 0, startScale: 1, startMid: null, lastSingle: null,
     downPt: null, moved: false, selectedId: '', showHints: false
   }
@@ -82,7 +82,7 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     const stage = getEl('mapStage')
     const img = getEl('mapImg') as HTMLImageElement | null
     if (!stage || !img || !img.naturalWidth) return
-    const targetScale = Math.min(mapState.maxScale, Math.max(mapState.minScale * 2.2, mapState.scale))
+    const targetScale = Math.min(mapState.maxScale, Math.max(mapState.minScale * 2.8, mapState.scale))
     const px = (loc.cx / MAP_VIEWBOX_W) * img.naturalWidth
     const py = (loc.cy / MAP_VIEWBOX_H) * img.naturalHeight
     const isDesktop = window.innerWidth >= 760

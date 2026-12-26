@@ -15,7 +15,7 @@ import { renderEquipment, renderEquipmentControls } from './equipmentView'
 import { renderCombat, renderConditions, renderDeities, renderGuide, renderMonsters, renderPantheonRelationsDialog, renderReference, syncMapViewportLock, updateBoonUI } from './referenceView'
 import { deityRelationSummary } from './deityRelations'
 import { defaultMarkerCount, openAssignLists, openCustomDialog, openTagEditor, renderFavorites, toggleStar, updateNavFavBadge } from './favoritesView'
-import { openArtLightbox, openDetail, stepLightboxGallery } from './detailView'
+import { openArtLightbox, openDetail, stepDeityDossier, stepLightboxGallery } from './detailView'
 import { openBrowse, openOmniSearch, renderBrowse, renderCompareDialog, renderOmniResults, updateCompareUI } from './modalsView'
 import { initBackupAndBridge } from './backup'
 import { bindEvents } from './events'
@@ -200,6 +200,7 @@ export function boot(reader: Reader): void {
     visibleFavorites: [],
     visibleMonsterIds: [],
     lightboxGallery: [],
+    lightboxGalleryKind: 'monster',
     lightboxIndex: -1,
     deityGraphFilter: '',
     mapViewMode: 'map',
@@ -318,9 +319,10 @@ export function boot(reader: Reader): void {
     openTagEditor: rid => openTagEditor(ctx, rid),
     openAssignLists: itemKey => openAssignLists(ctx, itemKey),
     openDetail: (kind, id, opts) => openDetail(ctx, kind, id, opts),
-    openArtLightbox: (title, src, note, starKey, sourceEl, description, galleryIds, galleryIndex) =>
-      openArtLightbox(ctx, title, src, note, starKey, sourceEl, description, galleryIds, galleryIndex),
+    openArtLightbox: (title, src, note, starKey, sourceEl, description, galleryIds, galleryIndex, galleryKind) =>
+      openArtLightbox(ctx, title, src, note, starKey, sourceEl, description, galleryIds, galleryIndex, galleryKind),
     stepLightboxGallery: delta => stepLightboxGallery(ctx, delta),
+    stepDeityDossier: delta => stepDeityDossier(ctx, delta),
     openOmniSearch: initial => openOmniSearch(ctx, initial),
     renderOmniResults: () => renderOmniResults(ctx),
     openBrowse: (mode, selected) => openBrowse(ctx, mode, selected),

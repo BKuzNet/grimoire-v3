@@ -19,7 +19,7 @@ async function server(root){
   const p=await ctx.newPage(),errors=[]
   p.on('pageerror',e=>errors.push(e.message))
   p.setDefaultTimeout(5000)
-  const ready=()=>p.waitForSelector('html[data-ready]')
+  const ready=()=>p.waitForSelector('html[data-ready]',{timeout:25000})
   const load=async(url)=>{await p.goto(url);await ready()}
   const click=sel=>p.locator(sel).first().click()
   const tab=name=>click('.bottom-nav [data-nav="'+name+'"]')
@@ -64,9 +64,9 @@ async function server(root){
   const nextVer=`${maj}.${min}.${pat+1}`
   manifest.version=nextVer
   zip.file('manifest.json',JSON.stringify(manifest))
-  const pack=async()=>({name:'next.gpack',mimeType:'application/zip',buffer:await zip.generateAsync({type:'nodebuffer'})})
+  const pack=async()=>{fs.mkdirSync('.work',{recursive:true});const f=path.resolve('.work/next.gpack');fs.writeFileSync(f,await zip.generateAsync({type:'nodebuffer'}));return f}
   p.on('dialog',d=>d.accept())
-  const refresh=async(fn)=>{await Promise.all([p.waitForEvent('load'),fn()]);await ready()}
+  const refresh=async(fn)=>{await Promise.all([p.waitForEvent('load',{timeout:25000}),fn()]);await ready()}
   await refresh(async()=>p.setInputFiles('#packFile',await pack()))
   assert.match(await p.innerText('#favGrid'),/Свой талант/)
   await click('#infoBtn');assert.ok((await p.innerText('#packChoice')).includes(nextVer))

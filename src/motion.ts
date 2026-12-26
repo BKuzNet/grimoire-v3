@@ -60,6 +60,39 @@ export function animateLightboxFlyIn(sourceEl: HTMLElement | null, targetImg: HT
   })
 }
 
+export function animateLightboxStep(
+  img: HTMLImageElement,
+  dir: 1 | -1,
+  onSwap: () => void,
+  onDone?: () => void
+): void {
+  const flipped = img.classList.contains('is-flipped-180')
+  const rotBase = flipped ? 180 : 0
+  const outX = dir > 0 ? -110 : 110
+  const outRot = rotBase + (dir > 0 ? -5.5 : 5.5)
+  const inX = dir > 0 ? 88 : -88
+  const inRot = rotBase + (dir > 0 ? 4.5 : -4.5)
+
+  img.style.transition = 'transform 125ms cubic-bezier(0.4, 0, 1, 1), opacity 125ms ease'
+  img.style.transform = `translate3d(${outX}px, 0, 0) rotate(${outRot}deg) scale(0.95)`
+  img.style.opacity = '0'
+
+  window.setTimeout(() => {
+    onSwap()
+    img.style.transition = 'none'
+    img.style.transform = `translate3d(${inX}px, 0, 0) rotate(${inRot}deg) scale(0.96)`
+    img.style.opacity = '0'
+    void img.offsetWidth
+    img.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 190ms ease'
+    img.style.transform = ''
+    img.style.opacity = ''
+    window.setTimeout(() => {
+      img.style.transition = ''
+      onDone?.()
+    }, 230)
+  }, 120)
+}
+
 export function bindLightboxGestures(
   dialog: HTMLDialogElement,
   img: HTMLImageElement,

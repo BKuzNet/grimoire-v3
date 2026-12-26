@@ -38,7 +38,7 @@ function Packages({r}:{r:Reader}){
   <small className="muted">{tr('У каждого пакета свои списки и заметки. При обновлении они сохраняются.','Each pack keeps its own lists and notes across updates.')}</small>
   <input ref={file} type="file" hidden id="packFile" accept=".gpack,.zip,application/zip,application/octet-stream" onChange={e=>{
    const f=e.target.files?.[0];e.target.value=''
-   if(f)void handle(async()=>{if(f.size>33554432)throw Error('32 MB');await choose(await f.arrayBuffer())})
+   if(f)void handle(async()=>{if(f.size>201326592)throw Error('192 MB');await choose(await f.arrayBuffer())})
   }}/>
   <button className="btn-primary" id="installPack" onClick={()=>file.current?.click()}>{tr('Установить из файла','Install from file')} · .gpack</button>
   <details><summary>{tr('Загрузить по ссылке','Import from URL')}</summary>

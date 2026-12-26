@@ -239,34 +239,162 @@ function bindNavBarSwipes(ctx: ReaderContext): void {
 
 function bindLightboxGallerySwipes(ctx: ReaderContext): void {
   const dlg = ctx.$('artLightbox') as HTMLDialogElement | null
+  const img = ctx.$('artLightboxImg') as HTMLImageElement | null
   if (!dlg) return
   let startX = 0
   let startY = 0
   let tracking = false
+  let draggingX = false
 
   dlg.addEventListener('touchstart', (e: TouchEvent) => {
-    if (!dlg.open || e.touches.length !== 1 || !ctx.lightboxGallery.length || isGestureBlocked()) {
+    if (!dlg.open || e.touches.length !== 1 || ctx.lightboxGallery.length < 2 || isGestureBlocked()) {
       tracking = false
+      draggingX = false
       return
     }
     startX = e.touches[0].clientX
     startY = e.touches[0].clientY
     tracking = true
+    draggingX = false
   }, { passive: true })
+
+  dlg.addEventListener('touchmove', (e: TouchEvent) => {
+    if (!tracking || !img || e.touches.length !== 1 || isGestureBlocked()) return
+    const dx = e.touches[0].clientX - startX
+    const dy = Math.abs(e.touches[0].clientY - startY)
+    if (!draggingX) {
+      if (Math.abs(dx) < 12) return
+      if (Math.abs(dx) < dy * 1.35) {
+        tracking = false
+        return
+      }
+      draggingX = true
+    }
+    const rotBase = img.classList.contains('is-flipped-180') ? 180 : 0
+    const clamped = Math.max(-140, Math.min(140, dx * 0.62))
+    const tilt = rotBase + clamped * 0.045
+    img.style.transition = 'none'
+    img.style.transform = `translate3d(${clamped}px, 0, 0) rotate(${tilt.toFixed(2)}deg)`
+    img.style.opacity = String(Math.max(0.55, 1 - Math.abs(clamped) / 300))
+  }, { passive: true })
+
+  const resetImg = () => {
+    if (!img) return
+    img.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease'
+    img.style.transform = ''
+    img.style.opacity = ''
+    window.setTimeout(() => { img.style.transition = '' }, 210)
+  }
 
   dlg.addEventListener('touchend', (e: TouchEvent) => {
     if (!tracking || !e.changedTouches.length) return
+    const wasDrag = draggingX
     tracking = false
-    if (isGestureBlocked()) return
+    draggingX = false
+    if (isGestureBlocked()) {
+      if (wasDrag) resetImg()
+      return
+    }
     const dx = e.changedTouches[0].clientX - startX
     const dy = Math.abs(e.changedTouches[0].clientY - startY)
-    if (Math.abs(dx) < 56 || Math.abs(dx) < dy * 1.45) return
+    if (Math.abs(dx) < 48 || Math.abs(dx) < dy * 1.35) {
+      if (wasDrag) resetImg()
+      return
+    }
     ctx.stepLightboxGallery(dx < 0 ? 1 : -1)
     ctx.native?.vibrate()
   }, { passive: true })
 
+  dlg.addEventListener('touchcancel', () => {
+    if (draggingX) resetImg()
+    tracking = false
+    draggingX = false
+  }, { passive: true })
+
   ctx.$('artLightboxPrev')?.addEventListener('click', () => ctx.stepLightboxGallery(-1))
   ctx.$('artLightboxNext')?.addEventListener('click', () => ctx.stepLightboxGallery(1))
+}
+
+function bindDeityDossierSwipes(ctx: ReaderContext): void {
+  const dlg = ctx.$('detailDialog') as HTMLDialogElement | null
+  const body = ctx.$('detailBody') as HTMLElement | null
+  if (!dlg || !body) return
+  let startX = 0
+  let startY = 0
+  let tracking = false
+  let draggingX = false
+
+  dlg.addEventListener('touchstart', (e: TouchEvent) => {
+    if (!dlg.open || ctx.currentDetail?.kind !== 'deity' || e.touches.length !== 1 || isGestureBlocked()) {
+      tracking = false
+      draggingX = false
+      return
+    }
+    const x = e.touches[0].clientX
+    // Leave left edge (< 36px) strictly for bindDialogEdgeBack
+    if (x < 36) {
+      tracking = false
+      draggingX = false
+      return
+    }
+    startX = x
+    startY = e.touches[0].clientY
+    tracking = true
+    draggingX = false
+  }, { passive: true })
+
+  dlg.addEventListener('touchmove', (e: TouchEvent) => {
+    if (!tracking || e.touches.length !== 1 || isGestureBlocked()) return
+    const dx = e.touches[0].clientX - startX
+    const dy = Math.abs(e.touches[0].clientY - startY)
+    if (!draggingX) {
+      if (Math.abs(dx) < 14) return
+      if (Math.abs(dx) < dy * 1.4) {
+        tracking = false
+        return
+      }
+      draggingX = true
+    }
+    const clamped = Math.max(-90, Math.min(90, dx * 0.42))
+    body.style.transition = 'none'
+    body.style.transform = `translate3d(${clamped}px, 0, 0)`
+    body.style.opacity = String(Math.max(0.65, 1 - Math.abs(clamped) / 260))
+  }, { passive: true })
+
+  const resetBody = () => {
+    body.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease'
+    body.style.transform = ''
+    body.style.opacity = ''
+    window.setTimeout(() => { body.style.transition = '' }, 190)
+  }
+
+  dlg.addEventListener('touchend', (e: TouchEvent) => {
+    if (!tracking || !e.changedTouches.length) return
+    const wasDrag = draggingX
+    tracking = false
+    draggingX = false
+    if (isGestureBlocked()) {
+      if (wasDrag) resetBody()
+      return
+    }
+    const dx = e.changedTouches[0].clientX - startX
+    const dy = Math.abs(e.changedTouches[0].clientY - startY)
+    if (Math.abs(dx) < 56 || Math.abs(dx) < dy * 1.4) {
+      if (wasDrag) resetBody()
+      return
+    }
+    body.style.transition = ''
+    body.style.transform = ''
+    body.style.opacity = ''
+    ctx.stepDeityDossier(dx < 0 ? 1 : -1)
+    ctx.native?.vibrate()
+  }, { passive: true })
+
+  dlg.addEventListener('touchcancel', () => {
+    if (draggingX) resetBody()
+    tracking = false
+    draggingX = false
+  }, { passive: true })
 }
 
 function bindScrollChrome(ctx: ReaderContext): void {
@@ -331,6 +459,9 @@ export function bindGestures(ctx: ReaderContext): void {
   // 3. Conflict-free bar swipes (.bottom-nav & .subtabs only; page body stays 100% free for zoom/pan)
   bindNavBarSwipes(ctx)
 
-  // 4. Horizontal swipe + prev/next buttons inside monster ArtLightbox (blocked when zoomed)
+  // 4. Horizontal swipe + prev/next buttons inside monster/deity ArtLightbox (blocked when zoomed)
   bindLightboxGallerySwipes(ctx)
+
+  // 5. Horizontal card-flip swipe between deities inside deity dossier (x >= 36px so edge-back stays conflict-free)
+  bindDeityDossierSwipes(ctx)
 }

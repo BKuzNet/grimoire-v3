@@ -25,9 +25,9 @@ const conditionPattern=/^(?:[а-яёa-z -]|\[её\]|\(\?:вашим \)\?)+(?:\[�
 const utf=new TextDecoder('utf-8',{fatal:true})
 const versionValue=(v:string)=>v.split('.').reduce((n,s)=>n*1000000+Number(s),0)
 export async function unpack(buffer:ArrayBuffer):Promise<Pack>{
- if(buffer.byteLength>32*1024**2)throw Error('32 MB')
+ if(buffer.byteLength>192*1024**2)throw Error('192 MB')
  const zip=await JSZip.loadAsync(buffer)
- let remaining=64*1024**2
+ let remaining=256*1024**2
  const entries=Object.values(zip.files)
  if(entries.length>1024)throw Error('Too many entries')
  for(const entry of entries){
@@ -38,7 +38,7 @@ export async function unpack(buffer:ArrayBuffer):Promise<Pack>{
  if(!manifestFile)throw Error('manifest.json')
  if((manifestFile as any)._data.uncompressedSize>262144)throw Error('Manifest size')
  const info=manifest.parse(JSON.parse(await manifestFile.async('string')))
- if(!info.locales.includes(info.defaultLocale)||new Set(info.locales).size!==info.locales.length||versionValue(info.minAppVersion)>versionValue('3.4.0'))throw Error('Incompatible pack')
+ if(!info.locales.includes(info.defaultLocale)||new Set(info.locales).size!==info.locales.length||versionValue(info.minAppVersion)>versionValue('3.7.0'))throw Error('Incompatible pack')
  const checked=async(name:string)=>{
    const f=zip.file(name);if(!f)throw Error(name)
    const bytes=await f.async('arraybuffer')
@@ -54,7 +54,7 @@ export async function unpack(buffer:ArrayBuffer):Promise<Pack>{
    if(utf.decode(buf.slice(0,4))!=='RIFF'||utf.decode(buf.slice(8,12))!=='WEBP')throw Error('WebP')
    const blob=new Blob([buf],{type:'image/webp'})
    const img=await createImageBitmap(blob)
-   if(img.width*img.height>12000000)throw Error('Image size')
+   if(img.width*img.height>20000000)throw Error('Image size')
    img.close();media[file.name.slice(6,-5)]=blob
   }))
  }
@@ -89,7 +89,7 @@ export async function fetchPack(url:string){
  let size=0
  while(true){
   const {value,done}=await reader.read(); if(done)break
-  if((size+=value.byteLength)>33554432){await reader.cancel();throw Error('32 MB')}
+  if((size+=value.byteLength)>201326592){await reader.cancel();throw Error('192 MB')}
   chunks.push(value)
  }
  return new Blob(chunks).arrayBuffer()

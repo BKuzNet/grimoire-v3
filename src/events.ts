@@ -347,7 +347,31 @@ function bindDocumentClicks(ctx: ReaderContext): void {
 
     const lbBtn = target.closest<HTMLElement>('[data-lightbox-img]')
     if (lbBtn) {
+      const deityId = lbBtn.dataset.lightboxDeity || ''
+      if (deityId && ctx.deityById.has(deityId)) {
+        const deityIds = (ctx.data.deities || []).map((x: any) => x.id)
+        const d = ctx.deityById.get(deityId)
+        ctx.openArtLightbox(
+          d.name,
+          ctx.assetUrl(d.img),
+          d.artNote || '',
+          `deity:${deityId}`,
+          lbBtn,
+          d.summary || '',
+          deityIds,
+          deityIds.indexOf(deityId),
+          'deity'
+        )
+        return
+      }
       ctx.openArtLightbox(lbBtn.dataset.lightboxTitle || '', lbBtn.dataset.lightboxImg || '', lbBtn.dataset.lightboxNote || '', '', lbBtn)
+      return
+    }
+
+    const deityStep = target.closest<HTMLElement>('[data-deity-step]')
+    if (deityStep) {
+      const delta = Number(deityStep.dataset.deityStep || 0)
+      if (delta) ctx.stepDeityDossier(delta > 0 ? 1 : -1)
       return
     }
 
@@ -1071,6 +1095,10 @@ function bindGlobalShortcuts(ctx: ReaderContext): void {
     if (ctx.$('artLightbox')?.open && ctx.lightboxGallery.length > 1) {
       if (e.key === 'ArrowLeft') { e.preventDefault(); ctx.stepLightboxGallery(-1); return }
       if (e.key === 'ArrowRight') { e.preventDefault(); ctx.stepLightboxGallery(1); return }
+    }
+    if (ctx.$('detailDialog')?.open && ctx.currentDetail?.kind === 'deity' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); ctx.stepDeityDossier(-1); return }
+      if (e.key === 'ArrowRight') { e.preventDefault(); ctx.stepDeityDossier(1); return }
     }
     if ((e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
       if (document.querySelector('dialog[open]')) return

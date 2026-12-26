@@ -862,10 +862,13 @@ dialog[open]::backdrop{animation:backdropFade .18s ease}
 }
 @keyframes tarotSheen{from{transform:translateX(-65%)}to{transform:translateX(65%)}}
 
-/* Signature 2: Monster Lightbox 180-deg Tabletop Flip */
-#artLightboxImg{transition:transform .34s cubic-bezier(.22,1,.36,1)}
+/* Signature 2: Monster Lightbox 180-deg Tabletop Flip & Card-Deck Swipe */
+#artLightbox .dialog-content{overflow-x:hidden}
+#artLightboxImg{transition:transform .34s cubic-bezier(.22,1,.36,1);will-change:transform,opacity}
 #artLightboxImg.is-flipped-180{transform:rotate(180deg)}
 #artLightboxRotate[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+@keyframes lightboxDescIn{from{opacity:.25;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
+.lightbox-desc-in{animation:lightboxDescIn .22s cubic-bezier(.22,1,.36,1) both}
 
 /* Signature 3: Condition SVG Stroke Draw */
 @keyframes condDraw{to{stroke-dashoffset:0}}
@@ -916,6 +919,16 @@ dialog[open]::backdrop{animation:backdropFade .18s ease}
 }
 .seg-tabs button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px #00000018}
 .deity-dossier-tabs{display:grid;width:100%;margin:6px 0 12px}
+.deity-pager{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ margin:0 0 12px;padding:4px 6px;border-radius:11px;
+ background:var(--soft);border:1px solid var(--line);
+}
+.deity-pager button{
+ min-height:34px;padding:4px 11px;font-size:12px;font-weight:600;
+ border-radius:8px;background:var(--panel);border-color:var(--line);
+}
+.deity-pager span{font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 .deity-tab-rels{display:grid;gap:12px}
 .deity-rel-mini{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;font-size:11px;font-weight:700}
 .deity-rel-mini span{padding:1px 6px;border-radius:6px;background:var(--soft)}
