@@ -55,7 +55,7 @@ const JSZip = require('jszip')
     assert.match(await p.title(), /Гримуар Странного Волшебника/)
     await p.click('#infoBtn')
     assert.match(await p.innerText('#packChoice'), /1\.7\.0/, 'Auto-upgraded pack to 1.7.0')
-    assert.match(await p.innerText('#infoDialog h2'), /Гримуар Странного Волшебника 3\.6\.0/)
+    assert.match(await p.innerText('#infoDialog h2'), /Гримуар Странного Волшебника 3\.6\.1/)
     await p.locator('#infoDialog [data-close="infoDialog"]').click()
     assert.equal((await p.innerText('#navFavBadge')).trim(), '1', 'Favorite preserved across upgrade')
 
@@ -150,26 +150,27 @@ const JSZip = require('jszip')
       const img = document.getElementById('mapImg')
       return img && img.complete && img.naturalWidth > 0 && document.querySelectorAll('#mapHotspots .map-zone').length === 45
     }, { timeout: 10000 })
+    const mapRect = await p.locator('#mapStage').boundingBox()
+    assert.ok(mapRect && mapRect.height >= 460 && mapRect.width >= 380, 'Map stage stretches nearly full screen on mobile')
+    const hasHorizOverflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
+    assert.equal(hasHorizOverflow, false, 'Edge-to-edge map shell causes no horizontal overflow on mobile')
+    assert.equal(await p.locator('#mapLocPill').count(), 0, 'No intermediate Описание pill on map')
     await p.click('#mapHintsBtn')
     assert.equal(await p.locator('#mapHotspots.show-hints').count(), 1, 'Map location hints toggled on')
-    // Compute exact screen point of "Кость" (kost) inside #mapCanvas and tap it
+    // Compute exact screen point of central "Четыре Башни" (visible immediately in portrait cover view) and tap it -> description opens immediately
     const tapPt = await p.evaluate(() => {
-      const el = document.querySelector('#mapHotspots .map-zone[data-map-loc="kost"]')
+      const el = document.querySelector('#mapHotspots .map-zone[data-map-loc="chetyre-bashni"]')
       const r = el.getBoundingClientRect()
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
     })
     await p.mouse.click(tapPt.x, tapPt.y)
     await p.waitForSelector('#mapLocDialog[open]')
-    assert.match(await p.innerText('#mapLocTitle'), /Кость/)
-    assert.equal(await p.locator('#mapHotspots .map-zone.is-selected[data-map-loc="kost"]').count(), 1, 'Selected map icon highlighted')
-    // Clicking "Приблизить" closes popup and keeps pill on map
+    assert.match(await p.innerText('#mapLocTitle'), /Четыре Башни/)
+    assert.equal(await p.locator('#mapHotspots .map-zone.is-selected[data-map-loc="chetyre-bashni"]').count(), 1, 'Selected map icon highlighted')
+    // Clicking "Приблизить" closes popup and zooms cleanly without showing any intermediate pill
     await p.click('#mapLocFocusBtn')
     assert.equal(await p.locator('#mapLocDialog[open]').count(), 0, 'Popup dialog closed after focus zoom')
-    assert.equal(await p.locator('#mapLocPill').isVisible(), true, 'Floating pill visible on map after focus')
-    await p.click('#mapPillOpen')
-    await p.waitForSelector('#mapLocDialog[open]')
-    await p.locator('#mapLocDialog [data-close="mapLocDialog"]').click()
-    assert.equal(await p.locator('#mapLocDialog[open]').count(), 0, 'Map popup dialog closed cleanly')
+    assert.equal(await p.locator('#mapLocPill').count(), 0, 'Still no intermediate pill after zoom')
 
     // 7b. Equipment deduplication: "Амулет сияния" text appears ONCE, relic talents split into paragraphs
     await p.click('.bottom-nav [data-nav="equipment"]')

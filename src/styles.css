@@ -348,7 +348,7 @@ body.mast-hidden .mast{transform:translateY(-102%)}
 .map-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .map-controls button{min-height:38px;padding:6px 11px;font-size:13px}
 .map-stage{
- position:relative;width:100%;aspect-ratio:2400/1715;min-height:250px;max-height:70dvh;overflow:hidden;
+ position:relative;width:100%;height:calc(100dvh - 220px);min-height:460px;max-height:84dvh;overflow:hidden;
  background:#1c2026;touch-action:none;cursor:grab;user-select:none;
 }
 .map-float-bar{
@@ -387,23 +387,6 @@ body.mast-hidden .mast{transform:translateY(-102%)}
 @keyframes mapZonePulse{
  0%,100%{stroke-opacity:1;fill-opacity:.32}
  50%{stroke-opacity:.7;fill-opacity:.52}
-}
-.map-loc-pill{
- position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:5;
- display:inline-flex;align-items:center;gap:4px;max-width:calc(100% - 20px);
- background:#101722eb;border:1px solid var(--brass);border-radius:999px;
- padding:4px 6px 4px 12px;box-shadow:0 8px 24px #00000066;
-}
-.map-loc-pill[hidden]{display:none}
-.map-pill-open{
- display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:2px 4px;
- border:0;background:none;color:#f3efe5;font-size:13px;font-weight:600;
-}
-.map-pill-open:hover{border-color:transparent}
-.map-pill-open small{color:var(--brass);font-weight:600;font-size:11px}
-.map-pill-close{
- width:30px;height:30px;min-width:30px;min-height:30px;padding:0;border-radius:50%;
- border:0;background:#ffffff18;color:#f3efe5;font-size:16px;
 }
 .map-loc-dialog #mapLocKind{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:700}
 .map-loc-callout{
@@ -708,6 +691,9 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
  .dialog-content h2{font-size:26px}
  .form-grid,.tag-edit-grid{grid-template-columns:1fr}
  .facts{gap:0 12px}
+ #ref-map .deity-mode-bar{margin-bottom:6px}
+ .map-shell{margin:0 -12px;border-radius:0;border-left:0;border-right:0}
+ .map-stage{height:calc(100dvh - 196px - env(safe-area-inset-bottom));min-height:460px;max-height:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 body.reduce-motion *{transition:none!important;animation:none!important;scroll-behavior:auto!important}

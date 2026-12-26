@@ -83,22 +83,11 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     const kindEl = getEl('mapLocKind')
     const bodyEl = getEl('mapLocBody')
     const focusBtn = getEl('mapLocFocusBtn')
-    const pill = getEl('mapLocPill')
     const loc = MAP_LOCATIONS.find(x => x.id === mapState.selectedId)
 
     if (!loc) {
       if (dlg?.open) dlg.close()
-      if (pill) pill.hidden = true
       return
-    }
-
-    if (pill) {
-      pill.hidden = false
-      pill.innerHTML = `<button type="button" class="map-pill-open" id="mapPillOpen"><span>${esc(loc.name)}</span><small>Описание</small></button><button type="button" class="map-pill-close" id="mapPillClose" aria-label="Снять выделение">×</button>`
-      const openBtn = getEl('mapPillOpen')
-      if (openBtn) openBtn.onclick = () => renderLocationPopup(true)
-      const clearBtn = getEl('mapPillClose')
-      if (clearBtn) clearBtn.onclick = () => selectLocation('', false)
     }
 
     if (kindEl) kindEl.textContent = loc.kind
@@ -141,7 +130,7 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     let bestHit: MapLocation | null = null
     let bestArea = Infinity
     for (const loc of MAP_LOCATIONS) {
-      const pad = 1.18
+      const pad = 1.25
       const norm = ((vx - loc.cx) / (loc.rx * pad)) ** 2 + ((vy - loc.cy) / (loc.ry * pad)) ** 2
       if (norm <= 1) {
         const area = loc.rx * loc.ry
@@ -159,10 +148,12 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     const img = getEl('mapImg') as HTMLImageElement | null
     if (!stage || !img || !img.naturalWidth || !stage.clientWidth) return
     const fit = Math.min(stage.clientWidth / img.naturalWidth, stage.clientHeight / img.naturalHeight)
+    const cover = Math.max(stage.clientWidth / img.naturalWidth, stage.clientHeight / img.naturalHeight)
+    const initial = stage.clientHeight > stage.clientWidth ? Math.min(mapState.maxScale, cover) : fit
     mapState.minScale = Math.min(fit, 1)
-    mapState.scale = fit
-    mapState.x = (stage.clientWidth - img.naturalWidth * fit) / 2
-    mapState.y = (stage.clientHeight - img.naturalHeight * fit) / 2
+    mapState.scale = initial
+    mapState.x = (stage.clientWidth - img.naturalWidth * initial) / 2
+    mapState.y = (stage.clientHeight - img.naturalHeight * initial) / 2
     mapState.ready = true
     syncHotspotsLayer()
     applyMapTransform()
@@ -205,7 +196,7 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
       zoomMapBy(e.deltaY < 0 ? 1.22 : 0.82, e.clientX - rect.left, e.clientY - rect.top)
     }, { passive: false })
     stage.addEventListener('pointerdown', e => {
-      if ((e.target as HTMLElement | null)?.closest('#mapLocPill, .map-float-bar')) return
+      if ((e.target as HTMLElement | null)?.closest('.map-float-bar')) return
       stage.setPointerCapture(e.pointerId)
       mapState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (mapState.pointers.size === 1) {
