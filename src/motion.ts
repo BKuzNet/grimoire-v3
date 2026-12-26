@@ -68,29 +68,84 @@ export function animateLightboxStep(
 ): void {
   const flipped = img.classList.contains('is-flipped-180')
   const rotBase = flipped ? 180 : 0
-  const outX = dir > 0 ? -110 : 110
-  const outRot = rotBase + (dir > 0 ? -5.5 : 5.5)
-  const inX = dir > 0 ? 88 : -88
-  const inRot = rotBase + (dir > 0 ? 4.5 : -4.5)
+  const baseTf = flipped ? 'perspective(1100px) rotateZ(180deg)' : 'perspective(1100px)'
+  const outX = dir > 0 ? -260 : 260
+  const outRY = dir > 0 ? 36 : -36
+  const outRZ = rotBase + (dir > 0 ? -8 : 8)
+  const inX = dir > 0 ? 230 : -230
+  const inRY = dir > 0 ? -42 : 42
+  const inRZ = rotBase + (dir > 0 ? 7 : -7)
 
-  img.style.transition = 'transform 125ms cubic-bezier(0.4, 0, 1, 1), opacity 125ms ease'
-  img.style.transform = `translate3d(${outX}px, 0, 0) rotate(${outRot}deg) scale(0.95)`
-  img.style.opacity = '0'
+  const curTransform = img.style.transform || baseTf
+  const curOpacity = Number(img.style.opacity || '1')
+  img.style.transition = ''
+  img.style.transform = ''
+  img.style.opacity = ''
 
-  window.setTimeout(() => {
+  const outAnim = img.animate(
+    [
+      { transform: curTransform, opacity: curOpacity },
+      { transform: `perspective(1100px) translate3d(${outX}px, 0, 0) rotateY(${outRY}deg) rotateZ(${outRZ}deg) scale(0.84)`, opacity: 0 }
+    ],
+    { duration: 175, easing: 'cubic-bezier(0.4, 0, 0.9, 1)', fill: 'forwards' }
+  )
+
+  void outAnim.finished.catch(() => {}).then(async () => {
     onSwap()
-    img.style.transition = 'none'
-    img.style.transform = `translate3d(${inX}px, 0, 0) rotate(${inRot}deg) scale(0.96)`
-    img.style.opacity = '0'
-    void img.offsetWidth
-    img.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 190ms ease'
-    img.style.transform = ''
-    img.style.opacity = ''
-    window.setTimeout(() => {
-      img.style.transition = ''
-      onDone?.()
-    }, 230)
-  }, 120)
+    if (typeof img.decode === 'function') {
+      await Promise.race([img.decode().catch(() => {}), new Promise<void>(r => window.setTimeout(r, 120))])
+    }
+    outAnim.cancel()
+    const inAnim = img.animate(
+      [
+        { transform: `perspective(1100px) translate3d(${inX}px, 0, 0) rotateY(${inRY}deg) rotateZ(${inRZ}deg) scale(0.86)`, opacity: 0 },
+        { transform: baseTf, opacity: 1 }
+      ],
+      { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+    )
+    await inAnim.finished.catch(() => {})
+    onDone?.()
+  })
+}
+
+export function animateDeityDossierTurn(
+  body: HTMLElement,
+  dir: 1 | -1,
+  onSwap: () => Promise<void> | void,
+  onDone?: () => void
+): void {
+  const outX = dir > 0 ? -130 : 130
+  const outRY = dir > 0 ? 22 : -22
+  const inX = dir > 0 ? 140 : -140
+  const inRY = dir > 0 ? -24 : 24
+
+  const curTransform = body.style.transform || 'perspective(1200px)'
+  const curOpacity = Number(body.style.opacity || '1')
+  body.style.transition = ''
+  body.style.transform = ''
+  body.style.opacity = ''
+
+  const outAnim = body.animate(
+    [
+      { transform: curTransform, opacity: curOpacity },
+      { transform: `perspective(1200px) translate3d(${outX}px, 0, 0) rotateY(${outRY}deg) scale(0.94)`, opacity: 0 }
+    ],
+    { duration: 145, easing: 'cubic-bezier(0.4, 0, 0.9, 1)', fill: 'forwards' }
+  )
+
+  void outAnim.finished.catch(() => {}).then(async () => {
+    await onSwap()
+    outAnim.cancel()
+    const inAnim = body.animate(
+      [
+        { transform: `perspective(1200px) translate3d(${inX}px, 0, 0) rotateY(${inRY}deg) scale(0.94)`, opacity: 0 },
+        { transform: 'perspective(1200px) translate3d(0, 0, 0) rotateY(0deg) scale(1)', opacity: 1 }
+      ],
+      { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+    )
+    await inAnim.finished.catch(() => {})
+    onDone?.()
+  })
 }
 
 export function bindLightboxGestures(

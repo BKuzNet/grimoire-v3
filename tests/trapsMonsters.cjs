@@ -66,6 +66,10 @@ const JSZip = require('jszip')
     assert.match(await p.innerText('#monsterMoreBtn'), /294/)
     await p.fill('#monsterSearch', 'Василиск')
     assert.match(await p.innerText('#monsterCount'), /1 из 342/)
+    await p.waitForFunction(() => {
+      const img = document.querySelector('#monsterGrid img')
+      return Boolean(img && img.complete && img.naturalWidth > 0)
+    }, { timeout: 5000 })
     const imgLoaded = await p.locator('#monsterGrid img').first().evaluate(img => img.complete && img.naturalWidth > 0)
     assert.equal(imgLoaded, true, 'Monster WebP image loaded cleanly')
     // Clicking monster opens ArtLightbox directly, NOT DetailDialog

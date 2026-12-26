@@ -271,11 +271,12 @@ function bindLightboxGallerySwipes(ctx: ReaderContext): void {
       draggingX = true
     }
     const rotBase = img.classList.contains('is-flipped-180') ? 180 : 0
-    const clamped = Math.max(-140, Math.min(140, dx * 0.62))
-    const tilt = rotBase + clamped * 0.045
+    const clamped = Math.max(-180, Math.min(180, dx * 0.78))
+    const tiltY = (-clamped * 0.14).toFixed(1)
+    const tiltZ = (rotBase + clamped * 0.045).toFixed(2)
     img.style.transition = 'none'
-    img.style.transform = `translate3d(${clamped}px, 0, 0) rotate(${tilt.toFixed(2)}deg)`
-    img.style.opacity = String(Math.max(0.55, 1 - Math.abs(clamped) / 300))
+    img.style.transform = `perspective(1100px) translate3d(${clamped}px, 0, 0) rotateY(${tiltY}deg) rotateZ(${tiltZ}deg)`
+    img.style.opacity = String(Math.max(0.45, 1 - Math.abs(clamped) / 300))
   }, { passive: true })
 
   const resetImg = () => {
@@ -355,10 +356,11 @@ function bindDeityDossierSwipes(ctx: ReaderContext): void {
       }
       draggingX = true
     }
-    const clamped = Math.max(-90, Math.min(90, dx * 0.42))
+    const clamped = Math.max(-120, Math.min(120, dx * 0.55))
+    const tiltY = (-clamped * 0.12).toFixed(1)
     body.style.transition = 'none'
-    body.style.transform = `translate3d(${clamped}px, 0, 0)`
-    body.style.opacity = String(Math.max(0.65, 1 - Math.abs(clamped) / 260))
+    body.style.transform = `perspective(1200px) translate3d(${clamped}px, 0, 0) rotateY(${tiltY}deg)`
+    body.style.opacity = String(Math.max(0.55, 1 - Math.abs(clamped) / 260))
   }, { passive: true })
 
   const resetBody = () => {
@@ -383,9 +385,6 @@ function bindDeityDossierSwipes(ctx: ReaderContext): void {
       if (wasDrag) resetBody()
       return
     }
-    body.style.transition = ''
-    body.style.transform = ''
-    body.style.opacity = ''
     ctx.stepDeityDossier(dx < 0 ? 1 : -1)
     ctx.native?.vibrate()
   }, { passive: true })

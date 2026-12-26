@@ -1,7 +1,7 @@
 import { esc, groupOf } from './constants'
 import { edgesForDeity, renderDeityDossierRelationsHTML } from './deityRelations'
 import { formatEquipmentParagraphs, isEquipmentTextRedundant } from './equipmentUtils'
-import { animateConditionHero, animateDeityFlip, animateDetailSlide, animateLightboxFlyIn, animateLightboxStep, isMotionEnabled, triggerClass } from './motion'
+import { animateConditionHero, animateDeityDossierTurn, animateDeityFlip, animateDetailSlide, animateLightboxFlyIn, animateLightboxStep, isMotionEnabled, triggerClass } from './motion'
 import type { ReaderContext } from './readerContext'
 
 export function noteSectionHTML(ctx: ReaderContext, itemKey: string): string {
@@ -397,7 +397,7 @@ export function stepLightboxGallery(ctx: ReaderContext, delta: number): void {
         'monster'
       )
     }
-    triggerClass(ctx.$('artLightboxDesc'), 'lightbox-desc-in', 240)
+    triggerClass(ctx.$('artLightboxDesc'), delta > 0 ? 'lightbox-desc-next' : 'lightbox-desc-prev', 320)
   }
 
   const img = ctx.$('artLightboxImg') as HTMLImageElement | null
@@ -411,16 +411,27 @@ export function stepLightboxGallery(ctx: ReaderContext, delta: number): void {
   })
 }
 
+let deityStepBusy = false
+
 export function stepDeityDossier(ctx: ReaderContext, delta: number): void {
-  if (ctx.currentDetail?.kind !== 'deity') return
+  if (ctx.currentDetail?.kind !== 'deity' || deityStepBusy) return
   const list = ctx.data.deities || []
   if (list.length < 2) return
   const curIdx = list.findIndex((d: any) => d.id === ctx.currentDetail?.id)
   if (curIdx < 0) return
   const next = list[(curIdx + delta + list.length) % list.length]
   if (!next) return
-  void ctx.openDetail('deity', next.id, {
-    pushHistory: false,
-    slideDir: delta > 0 ? 'in' : 'back'
-  })
+
+  const body = ctx.$('detailBody') as HTMLElement | null
+  if (!body || !isMotionEnabled()) {
+    void ctx.openDetail('deity', next.id, { pushHistory: false })
+    return
+  }
+  deityStepBusy = true
+  animateDeityDossierTurn(
+    body,
+    delta > 0 ? 1 : -1,
+    () => ctx.openDetail('deity', next.id, { pushHistory: false }),
+    () => { deityStepBusy = false }
+  )
 }

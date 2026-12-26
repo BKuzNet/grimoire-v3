@@ -862,13 +862,17 @@ dialog[open]::backdrop{animation:backdropFade .18s ease}
 }
 @keyframes tarotSheen{from{transform:translateX(-65%)}to{transform:translateX(65%)}}
 
-/* Signature 2: Monster Lightbox 180-deg Tabletop Flip & Card-Deck Swipe */
-#artLightbox .dialog-content{overflow-x:hidden}
-#artLightboxImg{transition:transform .34s cubic-bezier(.22,1,.36,1);will-change:transform,opacity}
+/* Signature 2: Monster & Deity Lightbox 180-deg Tabletop Flip & 3D Card-Deck Swipe */
+#artLightbox,#detailDialog{touch-action:pan-y}
+#artLightbox .dialog-content,#detailDialog{overflow-x:hidden}
+#artLightbox .dialog-content{perspective:1100px}
+#artLightboxImg{transition:transform .34s cubic-bezier(.22,1,.36,1);will-change:transform,opacity;transform-style:preserve-3d}
 #artLightboxImg.is-flipped-180{transform:rotate(180deg)}
 #artLightboxRotate[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-@keyframes lightboxDescIn{from{opacity:.25;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
-.lightbox-desc-in{animation:lightboxDescIn .22s cubic-bezier(.22,1,.36,1) both}
+@keyframes lightboxDescNext{from{opacity:0;transform:translate3d(44px,0,0)}to{opacity:1;transform:none}}
+@keyframes lightboxDescPrev{from{opacity:0;transform:translate3d(-44px,0,0)}to{opacity:1;transform:none}}
+.lightbox-desc-next{animation:lightboxDescNext .28s cubic-bezier(.22,1,.36,1) both}
+.lightbox-desc-prev{animation:lightboxDescPrev .28s cubic-bezier(.22,1,.36,1) both}
 
 /* Signature 3: Condition SVG Stroke Draw */
 @keyframes condDraw{to{stroke-dashoffset:0}}
