@@ -12,7 +12,7 @@ import { buildPlainCopyText as buildPlainCopyTextBase } from './plainCopy'
 import type { CardPosition, ReaderContext } from './readerContext'
 import { recordRecent, renderCatalog, renderCatalogControls, renderCrossHints, renderRecentStrip } from './catalogView'
 import { renderEquipment, renderEquipmentControls } from './equipmentView'
-import { renderCombat, renderConditions, renderDeities, renderGuide, renderMonsters, renderPantheonRelationsDialog, renderReference, updateBoonUI } from './referenceView'
+import { renderCombat, renderConditions, renderDeities, renderGuide, renderMonsters, renderPantheonRelationsDialog, renderReference, syncMapViewportLock, updateBoonUI } from './referenceView'
 import { deityRelationSummary } from './deityRelations'
 import { defaultMarkerCount, openAssignLists, openCustomDialog, openTagEditor, renderFavorites, toggleStar, updateNavFavBadge } from './favoritesView'
 import { openArtLightbox, openDetail, stepLightboxGallery } from './detailView'
@@ -250,7 +250,9 @@ export function boot(reader: Reader): void {
       }
       ctx.renderCurrentTab()
       if (changed) animateTabEnter($('view-' + nextTab))
-      window.scrollTo(0, ctx.tabScrolls[ctx.state.tab] || 0)
+      if (!document.body.classList.contains('map-locked')) {
+        window.scrollTo(0, ctx.tabScrolls[ctx.state.tab] || 0)
+      }
     },
     pushNavHistory: entry => {
       ctx.navHistory.push(entry)
@@ -287,6 +289,7 @@ export function boot(reader: Reader): void {
         $('view-' + t).hidden = ctx.state.tab !== t
       }
       ctx.updateNavFavBadge()
+      syncMapViewportLock(ctx)
       if (ctx.state.tab === 'catalog') ctx.renderCatalog()
       else if (ctx.state.tab === 'equipment') ctx.renderEquipment()
       else if (ctx.state.tab === 'reference') ctx.renderReference()

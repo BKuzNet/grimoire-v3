@@ -230,6 +230,15 @@ export function renderGuide(ctx: ReaderContext): void {
    </article>`).join('')
 }
 
+export function syncMapViewportLock(ctx: ReaderContext): void {
+  const locked = ctx.state.tab === 'reference' && ctx.state.refTab === 'map' && ctx.mapViewMode === 'map'
+  document.body.classList.toggle('map-locked', locked)
+  if (locked) {
+    document.body.classList.remove('mast-hidden')
+    window.scrollTo(0, 0)
+  }
+}
+
 export function renderReference(ctx: ReaderContext): void {
   const { $, state } = ctx
   const activeTabBtn = document.querySelector<HTMLElement>('[data-ref-tab="' + state.refTab + '"]')
@@ -243,6 +252,7 @@ export function renderReference(ctx: ReaderContext): void {
   for (const name of ['conditions', 'deities', 'monsters', 'combat', 'map']) {
     $('ref-' + name).hidden = state.refTab !== name
   }
+  syncMapViewportLock(ctx)
   if (state.refTab === 'conditions') renderConditions(ctx)
   else if (state.refTab === 'deities') renderDeities(ctx)
   else if (state.refTab === 'monsters') renderMonsters(ctx)
