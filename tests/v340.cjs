@@ -55,7 +55,7 @@ const JSZip = require('jszip')
     assert.match(await p.title(), /Гримуар Странного Волшебника/)
     await p.click('#infoBtn')
     assert.match(await p.innerText('#packChoice'), /1\.7\.0/, 'Auto-upgraded pack to 1.7.0')
-    assert.match(await p.innerText('#infoDialog h2'), /Гримуар Странного Волшебника 3\.6\.2/)
+    assert.match(await p.innerText('#infoDialog h2'), /Гримуар Странного Волшебника 3\.6\.3/)
     await p.locator('#infoDialog [data-close="infoDialog"]').click()
     assert.equal((await p.innerText('#navFavBadge')).trim(), '1', 'Favorite preserved across upgrade')
 
@@ -161,20 +161,33 @@ const JSZip = require('jszip')
     assert.equal(await p.locator('#mapLocPill').count(), 0, 'No intermediate Описание pill on map')
     await p.click('#mapHintsBtn')
     assert.equal(await p.locator('#mapHotspots.show-hints').count(), 1, 'Map location hints toggled on')
-    // Compute exact screen point of central "Четыре Башни" (visible immediately in portrait cover view) and tap it -> description opens immediately
+    // Compute exact screen point of central "Четыре Башни" (visible immediately in portrait cover view) and tap it -> non-modal Yandex-style sheet opens immediately
     const tapPt = await p.evaluate(() => {
       const el = document.querySelector('#mapHotspots .map-zone[data-map-loc="chetyre-bashni"]')
       const r = el.getBoundingClientRect()
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
     })
     await p.mouse.click(tapPt.x, tapPt.y)
-    await p.waitForSelector('#mapLocDialog[open]')
+    await p.waitForSelector('#mapLocSheet.is-open')
+    assert.equal(await p.locator('dialog[open]').count(), 0, 'Map description is a non-modal bottom sheet (map stays live)')
     assert.match(await p.innerText('#mapLocTitle'), /Четыре Башни/)
     assert.equal(await p.locator('#mapHotspots .map-zone.is-selected[data-map-loc="chetyre-bashni"]').count(), 1, 'Selected map icon highlighted')
-    // Clicking "Приблизить" closes popup and zooms cleanly without showing any intermediate pill
+    // Clicking "Приблизить" keeps the non-modal sheet open while zooming to the point
     await p.click('#mapLocFocusBtn')
-    assert.equal(await p.locator('#mapLocDialog[open]').count(), 0, 'Popup dialog closed after focus zoom')
-    assert.equal(await p.locator('#mapLocPill').count(), 0, 'Still no intermediate pill after zoom')
+    assert.equal(await p.locator('#mapLocSheet.is-open').count(), 1, 'Sheet stays open after focus zoom')
+    // Android Back closes the map sheet without leaving the screen
+    assert.equal(await p.evaluate(() => window.grimoireAndroidBack()), true, 'Android Back closes map bottom sheet')
+    assert.equal(await p.locator('#mapLocSheet.is-open').count(), 0, 'Map bottom sheet closed on Back')
+    // Quick map search: find "Эджвуд", pick it -> focuses map & opens sheet immediately
+    await p.click('#mapSearchBtn')
+    await p.waitForSelector('#mapSearchPop:not([hidden])')
+    await p.fill('#mapSearchInput', 'Эджвуд')
+    await p.click('#mapSearchList [data-map-pick="edgewood"]')
+    await p.waitForSelector('#mapLocSheet.is-open')
+    assert.match(await p.innerText('#mapLocTitle'), /Эджвуд/)
+    assert.equal(await p.locator('#mapHotspots .map-zone.is-selected[data-map-loc="edgewood"]').count(), 1, 'Searched location highlighted on map')
+    await p.click('#mapLocCloseBtn')
+    assert.equal(await p.locator('#mapLocSheet.is-open').count(), 0, 'Map sheet closed via close button')
 
     // 7b. Equipment deduplication: "Амулет сияния" text appears ONCE, relic talents split into paragraphs
     await p.click('.bottom-nav [data-nav="equipment"]')

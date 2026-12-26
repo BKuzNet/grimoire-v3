@@ -189,13 +189,40 @@ function ReferenceScreen() {
        <img id="mapImg" alt="Карта Пограничья" draggable="false"/>
        <svg id="mapHotspots" className="map-hotspots" aria-label="Места на карте"></svg>
       </div>
+      <div id="mapSearchPop" className="map-search-pop" data-no-swipe="1" hidden>
+       <div className="map-search-head">
+        <svg className="map-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <input id="mapSearchInput" type="search" maxLength={80} placeholder="Найти место: Эджвуд, Кость, Башни..." aria-label="Поиск места на карте"/>
+        <button type="button" id="mapSearchClose" className="btn-icon" aria-label="Закрыть поиск по карте">×</button>
+       </div>
+       <div id="mapSearchList" className="map-search-list" role="listbox" aria-label="Места на карте"></div>
+      </div>
       <div className="map-float-bar" data-no-swipe="1">
+       <button type="button" id="mapSearchBtn" aria-label="Найти место на карте" title="Найти место на карте">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+       </button>
        <button type="button" id="mapHintsBtn" aria-pressed="false">Места</button>
        <button type="button" id="mapZoomOut" aria-label="Уменьшить карту">−</button>
        <button type="button" id="mapZoomIn" aria-label="Увеличить карту">+</button>
        <button type="button" id="mapZoomReset">Сброс</button>
        <button type="button" id="mapFullBtn">Крупно</button>
       </div>
+      <aside id="mapLocSheet" className="map-loc-sheet" aria-label="Описание места на карте" aria-hidden="true" data-no-swipe="1">
+       <button type="button" id="mapSheetHandle" className="map-sheet-drag" aria-label="Изменить высоту карточки">
+        <span className="map-sheet-bar" aria-hidden="true"></span>
+       </button>
+       <div className="map-sheet-head">
+        <div className="map-sheet-titles">
+         <div id="mapLocKind" className="map-sheet-kind"></div>
+         <h3 id="mapLocTitle" className="map-sheet-title"></h3>
+        </div>
+        <div className="map-sheet-actions">
+         <button type="button" id="mapLocFocusBtn">Приблизить</button>
+         <button type="button" id="mapLocCloseBtn" className="btn-icon" aria-label="Закрыть описание места">×</button>
+        </div>
+       </div>
+       <div id="mapLocBody" className="map-sheet-body"></div>
+      </aside>
      </div>
     </div>
    </div>
@@ -335,24 +362,6 @@ function DeityRelationsDialog() {
   <button type="button" className="btn-icon" data-close="deityRelationsDialog" aria-label="Закрыть связи пантеона">×</button>
  </div>
  <div id="deityRelationsBody" className="dialog-content"></div>
-</dialog>
- )
-}
-
-function MapLocDialog() {
- return (
-<dialog id="mapLocDialog" className="sheet map-loc-dialog" aria-labelledby="mapLocTitle">
- <div className="sheet-handle" aria-hidden="true"></div>
- <div className="dialog-head">
-  <div className="dialog-head-left">
-   <p className="dialog-head-title" id="mapLocKind"></p>
-  </div>
-  <div className="dialog-head-actions">
-   <button type="button" id="mapLocFocusBtn" style={{"minHeight": "36px", "padding": "5px 11px", "fontSize": "12px"}}>Приблизить</button>
-   <button type="button" className="btn-icon" data-close="mapLocDialog" aria-label="Закрыть описание места">×</button>
-  </div>
- </div>
- <div id="mapLocBody" className="dialog-content"></div>
 </dialog>
  )
 }
@@ -547,7 +556,7 @@ function InfoDialog({packages}:{packages:React.ReactNode}) {
  <div className="dialog-content form-stack">
   <div>
    <div className="eyebrow">Офлайн-справочник игрока</div>
-   <h2 style={{"marginBottom": "6px"}}>Гримуар Странного Волшебника 3.6.2</h2>
+   <h2 style={{"marginBottom": "6px"}}>Гримуар Странного Волшебника 3.6.3</h2>
    <p id="aboutCoverage" className="tiny muted" style={{"margin": "0"}}></p>
   </div>
   {packages}
@@ -597,7 +606,6 @@ export function Views({navigation,packages}:{navigation:React.ReactNode,packages
 <BrowseDialog/>
 <CompareDialog/>
 <DeityRelationsDialog/>
-<MapLocDialog/>
 <ArtLightbox/>
 <CatFilterSheet/>
 <EqFilterSheet/>

@@ -136,6 +136,16 @@ export function initBackupAndBridge(ctx: ReaderContext): {
   }
 
   window.grimoireAndroidBack = () => {
+    const mapSearchPop = document.getElementById('mapSearchPop')
+    if (mapSearchPop && !mapSearchPop.hidden) {
+      document.getElementById('mapSearchClose')?.click()
+      return true
+    }
+    const mapSheet = document.getElementById('mapLocSheet')
+    if (mapSheet?.classList.contains('is-open')) {
+      document.getElementById('mapLocCloseBtn')?.click()
+      return true
+    }
     if (document.body.classList.contains('viewing-map')) {
       $('mapFullBtn').click()
       return true
@@ -186,7 +196,18 @@ export function initBackupAndBridge(ctx: ReaderContext): {
 
   window.rememberView = () => ctx.save()
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && document.body.classList.contains('viewing-map')) $('mapFullBtn').click()
+    if (e.key !== 'Escape') return
+    const mapSearchPop = document.getElementById('mapSearchPop')
+    if (mapSearchPop && !mapSearchPop.hidden) {
+      document.getElementById('mapSearchClose')?.click()
+      return
+    }
+    const mapSheet = document.getElementById('mapLocSheet')
+    if (mapSheet?.classList.contains('is-open')) {
+      document.getElementById('mapLocCloseBtn')?.click()
+      return
+    }
+    if (document.body.classList.contains('viewing-map')) $('mapFullBtn').click()
   })
   if (!window.AndroidApp) {
     const push = () => history.pushState({ reader: true }, '')

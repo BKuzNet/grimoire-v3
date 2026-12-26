@@ -24,14 +24,19 @@ interface MapState {
   showHints: boolean
 }
 
+function normLoc(s: string): string {
+  return s.toLowerCase().replace(/ё/g, 'е').trim()
+}
+
 export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMapUrl: () => string) {
   const mapState: MapState = {
     scale: 1, minScale: 0.2, maxScale: 4, x: 0, y: 0, ready: false,
     pointers: new Map(), startDist: 0, startScale: 1, startMid: null, lastSingle: null,
     downPt: null, moved: false, selectedId: '', showHints: false
   }
+  let animTimer = 0
 
-  function applyMapTransform(): void {
+  function applyMapTransform(animate = false): void {
     const stage = getEl('mapStage')
     const canvas = getEl('mapCanvas')
     const img = getEl('mapImg') as HTMLImageElement | null
@@ -42,6 +47,14 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     const ih = img.naturalHeight * mapState.scale
     mapState.x = iw <= sw ? (sw - iw) / 2 : Math.min(0, Math.max(sw - iw, mapState.x))
     mapState.y = ih <= sh ? (sh - ih) / 2 : Math.min(0, Math.max(sh - ih, mapState.y))
+    if (animate && !document.body.classList.contains('reduce-motion')) {
+      window.clearTimeout(animTimer)
+      canvas.classList.add('is-animating')
+      animTimer = window.setTimeout(() => canvas.classList.remove('is-animating'), 280)
+    } else {
+      window.clearTimeout(animTimer)
+      canvas.classList.remove('is-animating')
+    }
     canvas.style.transform = `translate3d(${mapState.x}px, ${mapState.y}px, 0) scale(${mapState.scale})`
   }
 
@@ -72,47 +85,142 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     const targetScale = Math.min(mapState.maxScale, Math.max(mapState.minScale * 2.2, mapState.scale))
     const px = (loc.cx / MAP_VIEWBOX_W) * img.naturalWidth
     const py = (loc.cy / MAP_VIEWBOX_H) * img.naturalHeight
+    const isDesktop = window.innerWidth >= 760
     mapState.scale = targetScale
-    mapState.x = stage.clientWidth / 2 - px * targetScale
-    mapState.y = stage.clientHeight * 0.42 - py * targetScale
-    applyMapTransform()
+    mapState.x = stage.clientWidth * (isDesktop ? 0.62 : 0.5) - px * targetScale
+    mapState.y = stage.clientHeight * (isDesktop ? 0.45 : 0.30) - py * targetScale
+    applyMapTransform(true)
   }
 
-  function renderLocationPopup(openDialog: boolean): void {
-    const dlg = getEl('mapLocDialog') as HTMLDialogElement | null
+  function ensureLocationVisible(loc: MapLocation): void {
+    const stage = getEl('mapStage')
+    const img = getEl('mapImg') as HTMLImageElement | null
+    if (!stage || !img || !img.naturalWidth || !mapState.ready) return
+    const sw = stage.clientWidth
+    const sh = stage.clientHeight
+    const px = (loc.cx / MAP_VIEWBOX_W) * img.naturalWidth
+    const py = (loc.cy / MAP_VIEWBOX_H) * img.naturalHeight
+    const sx = px * mapState.scale + mapState.x
+    const sy = py * mapState.scale + mapState.y
+    const isDesktop = window.innerWidth >= 760
+    let changed = false
+    if (!isDesktop) {
+      const topSafe = 60
+      const botSafe = sh * 0.50
+      if (sy > botSafe || sy < topSafe) {
+        mapState.y = sh * 0.30 - py * mapState.scale
+        changed = true
+      }
+    }
+    const padX = 36
+    if (sx < padX || sx > sw - padX) {
+      mapState.x = sw / 2 - px * mapState.scale
+      changed = true
+    }
+    if (changed) applyMapTransform(true)
+  }
+
+  function closeSearchPopover(): void {
+    const pop = getEl('mapSearchPop')
+    const input = getEl('mapSearchInput') as HTMLInputElement | null
+    if (pop) pop.hidden = true
+    if (input) input.blur()
+  }
+
+  function renderSearchList(query: string): void {
+    const list = getEl('mapSearchList')
+    if (!list) return
+    const q = normLoc(query)
+    const ranked = MAP_LOCATIONS.map(loc => {
+      if (!q) return { loc, score: 1 }
+      const n = normLoc(loc.name)
+      const k = normLoc(loc.kind)
+      const d = normLoc(loc.description + ' ' + loc.mapNote)
+      if (n.startsWith(q)) return { loc, score: 4 }
+      if (n.includes(q)) return { loc, score: 3 }
+      if (k.includes(q)) return { loc, score: 2 }
+      if (d.includes(q)) return { loc, score: 1 }
+      return { loc, score: 0 }
+    }).filter(r => r.score > 0).sort((a, b) => b.score - a.score || a.loc.name.localeCompare(b.loc.name, 'ru'))
+
+    if (!ranked.length) {
+      list.innerHTML = `<div class="map-search-empty">Место не найдено</div>`
+      return
+    }
+    list.innerHTML = ranked.map(({ loc }) => `
+      <button type="button" class="map-search-item" data-map-pick="${esc(loc.id)}" role="option">
+        <strong>${esc(loc.name)}</strong>
+        <small>${esc(loc.kind)}</small>
+      </button>`).join('')
+  }
+
+  function openSearchPopover(): void {
+    const pop = getEl('mapSearchPop')
+    const input = getEl('mapSearchInput') as HTMLInputElement | null
+    if (!pop) return
+    // Close bottom sheet if open so search has clean room
+    if (mapState.selectedId) selectLocation('', false)
+    pop.hidden = false
+    if (input) {
+      input.value = ''
+      renderSearchList('')
+      requestAnimationFrame(() => input.focus())
+    } else {
+      renderSearchList('')
+    }
+  }
+
+  function renderLocationSheet(openSheet: boolean): void {
+    const stage = getEl('mapStage')
+    const sheet = getEl('mapLocSheet')
     const kindEl = getEl('mapLocKind')
+    const titleEl = getEl('mapLocTitle')
     const bodyEl = getEl('mapLocBody')
     const focusBtn = getEl('mapLocFocusBtn')
     const loc = MAP_LOCATIONS.find(x => x.id === mapState.selectedId)
 
-    if (!loc) {
-      if (dlg?.open) dlg.close()
+    if (!loc || !openSheet) {
+      if (sheet) {
+        sheet.classList.remove('is-open', 'is-expanded')
+        sheet.style.transform = ''
+        sheet.setAttribute('aria-hidden', 'true')
+      }
+      if (stage) stage.classList.remove('has-sheet')
       return
     }
 
+    closeSearchPopover()
     if (kindEl) kindEl.textContent = loc.kind
+    if (titleEl) titleEl.textContent = loc.name
     if (bodyEl) {
       bodyEl.innerHTML = `
-       <h2 id="mapLocTitle" style="margin:0 0 12px">${esc(loc.name)}</h2>
        <div class="detail-prose"><p>${esc(loc.description)}</p></div>
        <div class="map-loc-callout"><strong>На карте:</strong> ${esc(loc.mapNote)}</div>`
+      bodyEl.scrollTop = 0
     }
     if (focusBtn) {
-      focusBtn.onclick = () => {
-        if (dlg?.open) dlg.close()
-        focusLocation(loc)
-      }
+      focusBtn.onclick = () => focusLocation(loc)
     }
-    if (openDialog && dlg && !dlg.open) {
-      dlg.showModal()
-      dlg.scrollTop = 0
+    if (sheet) {
+      sheet.style.transform = ''
+      sheet.classList.remove('is-expanded')
+      sheet.classList.add('is-open')
+      sheet.setAttribute('aria-hidden', 'false')
     }
+    if (stage) stage.classList.add('has-sheet')
   }
 
-  function selectLocation(id: string, openDialog = true): void {
+  function selectLocation(id: string, openSheet = true, autoFocus = false): void {
     mapState.selectedId = id
     syncHotspotsLayer()
-    renderLocationPopup(openDialog)
+    renderLocationSheet(openSheet)
+    if (id && openSheet) {
+      const loc = MAP_LOCATIONS.find(x => x.id === id)
+      if (loc) {
+        if (autoFocus) focusLocation(loc)
+        else ensureLocationVisible(loc)
+      }
+    }
   }
 
   function findLocationAtClientPoint(clientX: number, clientY: number): MapLocation | null {
@@ -172,6 +280,108 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     applyMapTransform()
   }
 
+  function bindSheetGestures(): void {
+    const sheet = getEl('mapLocSheet')
+    const handle = getEl('mapSheetHandle')
+    const bodyEl = getEl('mapLocBody')
+    const closeBtn = getEl('mapLocCloseBtn')
+    if (!sheet) return
+
+    if (closeBtn) {
+      closeBtn.onclick = () => selectLocation('', false)
+    }
+    if (handle) {
+      handle.onclick = () => {
+        if (!sheet.classList.contains('is-open')) return
+        sheet.classList.toggle('is-expanded')
+      }
+    }
+
+    let startY = 0
+    let dragging = false
+    let curDy = 0
+    let fromHandle = false
+
+    sheet.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1 || !sheet.classList.contains('is-open')) return
+      const target = e.target as HTMLElement | null
+      fromHandle = !!target?.closest('.map-sheet-drag, .map-sheet-head')
+      if (!fromHandle && bodyEl && bodyEl.scrollTop > 2) return
+      startY = e.touches[0].clientY
+      dragging = true
+      curDy = 0
+    }, { passive: true })
+
+    sheet.addEventListener('touchmove', e => {
+      if (!dragging || e.touches.length !== 1) return
+      const dy = e.touches[0].clientY - startY
+      if (!fromHandle && dy < 0) {
+        dragging = false
+        return
+      }
+      curDy = dy
+      if (dy > 0) {
+        sheet.style.transition = 'none'
+        sheet.style.transform = `translate3d(0, ${Math.min(dy, 260)}px, 0)`
+      }
+    }, { passive: true })
+
+    const finishDrag = () => {
+      if (!dragging) return
+      dragging = false
+      sheet.style.transition = ''
+      if (curDy > 52) {
+        selectLocation('', false)
+      } else if (fromHandle && curDy < -36) {
+        sheet.style.transform = ''
+        sheet.classList.add('is-expanded')
+      } else {
+        sheet.style.transform = ''
+      }
+      curDy = 0
+    }
+    sheet.addEventListener('touchend', finishDrag, { passive: true })
+    sheet.addEventListener('touchcancel', finishDrag, { passive: true })
+  }
+
+  function bindSearchControls(): void {
+    const searchBtn = getEl('mapSearchBtn')
+    const searchClose = getEl('mapSearchClose')
+    const searchInput = getEl('mapSearchInput') as HTMLInputElement | null
+    const searchList = getEl('mapSearchList')
+    if (searchBtn) {
+      searchBtn.onclick = () => {
+        const pop = getEl('mapSearchPop')
+        if (pop && !pop.hidden) closeSearchPopover()
+        else openSearchPopover()
+      }
+    }
+    if (searchClose) {
+      searchClose.onclick = () => closeSearchPopover()
+    }
+    if (searchInput) {
+      searchInput.addEventListener('input', () => renderSearchList(searchInput.value))
+      searchInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          const first = searchList?.querySelector<HTMLElement>('[data-map-pick]')
+          if (first) {
+            e.preventDefault()
+            first.click()
+          }
+        }
+      })
+    }
+    if (searchList) {
+      searchList.addEventListener('click', e => {
+        const btn = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-map-pick]')
+        if (!btn) return
+        const id = btn.dataset.mapPick || ''
+        closeSearchPopover()
+        if (id) selectLocation(id, true, true)
+      })
+    }
+  }
+
   function initMapViewer(): void {
     const img = getEl('mapImg') as HTMLImageElement | null
     const stage = getEl('mapStage')
@@ -190,13 +400,17 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     }
     if (stage.dataset.bound) return
     stage.dataset.bound = '1'
+    bindSheetGestures()
+    bindSearchControls()
+
     stage.addEventListener('wheel', e => {
+      if ((e.target as HTMLElement | null)?.closest('.map-loc-sheet, .map-search-pop')) return
       e.preventDefault()
       const rect = stage.getBoundingClientRect()
       zoomMapBy(e.deltaY < 0 ? 1.22 : 0.82, e.clientX - rect.left, e.clientY - rect.top)
     }, { passive: false })
     stage.addEventListener('pointerdown', e => {
-      if ((e.target as HTMLElement | null)?.closest('.map-float-bar')) return
+      if ((e.target as HTMLElement | null)?.closest('.map-float-bar, .map-loc-sheet, .map-search-pop')) return
       stage.setPointerCapture(e.pointerId)
       mapState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (mapState.pointers.size === 1) {
@@ -242,6 +456,11 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
       const wasTap = mapState.pointers.size === 1 && !mapState.moved && e.type === 'pointerup'
       mapState.pointers.delete(e.pointerId)
       if (wasTap) {
+        const pop = getEl('mapSearchPop')
+        if (pop && !pop.hidden) {
+          closeSearchPopover()
+          return
+        }
         const now = performance.now()
         const isDouble = lastTapPt && (now - lastTapAt < 300) && Math.hypot(e.clientX - lastTapPt.x, e.clientY - lastTapPt.y) < 36
         if (isDouble) {
