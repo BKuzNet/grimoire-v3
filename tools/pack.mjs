@@ -5,7 +5,7 @@ import crypto from 'node:crypto'
 import JSZip from 'jszip'
 const demo=process.argv.includes('--demo')
 const root=process.env.GRIMOIRE_SOURCE || '../tmp/grimoire_ux'
-const version=process.env.PACK_VERSION||(demo?'1.0.0':'1.8.0')
+const version=process.env.PACK_VERSION||(demo?'1.0.0':'1.9.0')
 const zip = new JSZip()
 const manifest={schemaVersion:1,minAppVersion:demo?'3.0.0':'3.4.0',packId:demo?'grimoire.demo':'shadow.weird-wizard',systemId:demo?'demo':'weird-wizard',version,
  name:demo?'Маяк на отмели · The Shoal Beacon':'Тень Странного Волшебника',

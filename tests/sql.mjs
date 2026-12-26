@@ -9,7 +9,7 @@ const pack=await JSZip.loadAsync(readFileSync('private/Shadow-RU.gpack'),{checkC
 const records=(await pack.file('ru/records.jsonl').async('string')).split('\n').map(x=>JSON.parse(x))
 const rows=records.map(r=>[r.id,fold([r.name,r.tradition,r.path,r.ancestry,r.source,r.rank,r.requirements,...(r.aliases||[]),...r.paragraphs,...(r.readingParagraphs||[])].join(' '))])
 assert.equal(rows.length,2300)
-assert.equal(Object.keys(pack.files).filter(s=>s.endsWith('.webp')).length,378)
+assert.equal(Object.keys(pack.files).filter(s=>s.endsWith('.webp')).length,388)
 assert(!Object.keys(pack.files).some(s=>s.endsWith('.pdf')))
 for(const trigram of [true,false]){
  const db=new DatabaseSync(':memory:')
