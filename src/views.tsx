@@ -185,10 +185,9 @@ function ReferenceScreen() {
    <div id="mapViewWrap">
     <div className="map-shell">
      <div id="mapStage" className="map-stage" aria-label="Интерактивная карта Пограничья">
-      <div id="mapCanvas" className="map-canvas">
-       <img id="mapImg" alt="Карта Пограничья" draggable="false"/>
-       <svg id="mapHotspots" className="map-hotspots" aria-label="Места на карте"></svg>
-      </div>
+      <canvas id="mapRenderCanvas" className="map-render-canvas" aria-hidden="true"></canvas>
+      <img id="mapImg" className="map-src-img" alt="Карта Пограничья" draggable="false"/>
+      <svg id="mapHotspots" className="map-hotspots" preserveAspectRatio="none" aria-label="Места на карте"></svg>
       <div id="mapSearchPop" className="map-search-pop" data-no-swipe="1" hidden>
        <div className="map-search-head">
         <svg className="map-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
@@ -556,7 +555,7 @@ function InfoDialog({packages}:{packages:React.ReactNode}) {
  <div className="dialog-content form-stack">
   <div>
    <div className="eyebrow">Офлайн-справочник игрока</div>
-   <h2 style={{"marginBottom": "6px"}}>Гримуар Странного Волшебника 3.8.1</h2>
+   <h2 style={{"marginBottom": "6px"}}>Гримуар Странного Волшебника 3.8.2</h2>
    <p id="aboutCoverage" className="tiny muted" style={{"margin": "0"}}></p>
   </div>
   {packages}

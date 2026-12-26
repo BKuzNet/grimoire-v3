@@ -55,7 +55,7 @@ const JSZip = require('jszip')
     assert.match(await p.title(), /Гримуар Странного Волшебника/)
     await p.click('#infoBtn')
     assert.match(await p.innerText('#packChoice'), /1\.9\.0/, 'Auto-upgraded pack to 1.9.0')
-    assert.match(await p.innerText('#infoDialog h2'), /Гримуар Странного Волшебника 3\.8\.1/)
+    assert.match(await p.innerText('#infoDialog h2'), /Гримуар Странного Волшебника 3\.8\.2/)
     await p.locator('#infoDialog [data-close="infoDialog"]').click()
     assert.equal((await p.innerText('#navFavBadge')).trim(), '1', 'Favorite preserved across upgrade')
 

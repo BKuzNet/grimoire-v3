@@ -6,6 +6,14 @@ interface Point {
   y: number
 }
 
+interface MapTile {
+  canvas: HTMLCanvasElement
+  sx: number
+  sy: number
+  sw: number
+  sh: number
+}
+
 interface MapState {
   scale: number
   minScale: number
@@ -34,39 +42,183 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     pointers: new Map(), startDist: 0, startScale: 1, startMid: null, lastSingle: null,
     downPt: null, moved: false, selectedId: '', showHints: false
   }
-  let animTimer = 0
 
-  function applyMapTransform(animate = false): void {
+  let tiles: MapTile[] = []
+  let tilesBuiltForSrc = ''
+  let tweenRaf = 0
+  let drawRaf = 0
+
+  function stopTween(): void {
+    if (tweenRaf) {
+      cancelAnimationFrame(tweenRaf)
+      tweenRaf = 0
+    }
+  }
+
+  // Split large 4096x2927 map into 2x2 tiles (<=2048px each) so Android WebView GPU never exhausts tile memory
+  function ensureTiles(img: HTMLImageElement): void {
+    if (!img.naturalWidth || !img.naturalHeight) return
+    if (tilesBuiltForSrc === img.src && tiles.length) return
+    tiles = []
+    const iw = img.naturalWidth
+    const ih = img.naturalHeight
+    const cols = iw > 2048 ? 2 : 1
+    const rows = ih > 2048 ? 2 : 1
+    for (let r = 0; r < rows; r++) {
+      const sy = Math.floor((r * ih) / rows)
+      const ey = Math.floor(((r + 1) * ih) / rows)
+      const sh = ey - sy
+      for (let c = 0; c < cols; c++) {
+        const sx = Math.floor((c * iw) / cols)
+        const ex = Math.floor(((c + 1) * iw) / cols)
+        const sw = ex - sx
+        const tc = document.createElement('canvas')
+        tc.width = sw
+        tc.height = sh
+        const tctx = tc.getContext('2d')
+        if (tctx) {
+          tctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh)
+          tiles.push({ canvas: tc, sx, sy, sw, sh })
+        }
+      }
+    }
+    tilesBuiltForSrc = img.src
+  }
+
+  function clampViewport(): void {
     const stage = getEl('mapStage')
-    const canvas = getEl('mapCanvas')
     const img = getEl('mapImg') as HTMLImageElement | null
-    if (!mapState.ready || !stage || !img || !canvas) return
+    if (!stage || !img || !img.naturalWidth) return
     const sw = stage.clientWidth
     const sh = stage.clientHeight
     const iw = img.naturalWidth * mapState.scale
     const ih = img.naturalHeight * mapState.scale
     mapState.x = iw <= sw ? (sw - iw) / 2 : Math.min(0, Math.max(sw - iw, mapState.x))
     mapState.y = ih <= sh ? (sh - ih) / 2 : Math.min(0, Math.max(sh - ih, mapState.y))
-    if (animate && !document.body.classList.contains('reduce-motion')) {
-      window.clearTimeout(animTimer)
-      canvas.classList.add('is-animating')
-      animTimer = window.setTimeout(() => canvas.classList.remove('is-animating'), 280)
-    } else {
-      window.clearTimeout(animTimer)
-      canvas.classList.remove('is-animating')
+  }
+
+  function renderNow(): void {
+    drawRaf = 0
+    const stage = getEl('mapStage')
+    const canvas = getEl('mapRenderCanvas') as HTMLCanvasElement | null
+    const img = getEl('mapImg') as HTMLImageElement | null
+    const svg = getEl('mapHotspots')
+    if (!mapState.ready || !stage || !img || !img.naturalWidth || !canvas) return
+
+    const sw = stage.clientWidth
+    const sh = stage.clientHeight
+    if (!sw || !sh) return
+
+    clampViewport()
+    ensureTiles(img)
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 3)
+    const bw = Math.max(1, Math.round(sw * dpr))
+    const bh = Math.max(1, Math.round(sh * dpr))
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw
+      canvas.height = bh
     }
-    canvas.style.transform = `translate3d(${mapState.x}px, ${mapState.y}px, 0) scale(${mapState.scale})`
+
+    const ctx = canvas.getContext('2d', { alpha: false })
+    if (ctx) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.fillStyle = '#1c2026'
+      ctx.fillRect(0, 0, sw, sh)
+      ctx.imageSmoothingEnabled = true
+      ctx.imageSmoothingQuality = 'high'
+
+      const sc = mapState.scale
+      const ox = mapState.x
+      const oy = mapState.y
+
+      if (tiles.length) {
+        for (const t of tiles) {
+          const dx = ox + t.sx * sc
+          const dy = oy + t.sy * sc
+          const dw = t.sw * sc
+          const dh = t.sh * sc
+          if (dx + dw < -1 || dy + dh < -1 || dx > sw + 1 || dy > sh + 1) continue
+          // Slight 0.5px overlap prevents subpixel hairlines between tiles
+          ctx.drawImage(t.canvas, 0, 0, t.sw, t.sh, dx, dy, dw + 0.5, dh + 0.5)
+        }
+      } else {
+        ctx.drawImage(img, ox, oy, img.naturalWidth * sc, img.naturalHeight * sc)
+      }
+    }
+
+    // Keep SVG hotspots aligned to exact viewport coordinates with zero CSS transform scaling
+    if (svg) {
+      const iw = img.naturalWidth
+      const ih = img.naturalHeight
+      const vx0 = (-mapState.x / mapState.scale / iw) * MAP_VIEWBOX_W
+      const vy0 = (-mapState.y / mapState.scale / ih) * MAP_VIEWBOX_H
+      const vw = (sw / mapState.scale / iw) * MAP_VIEWBOX_W
+      const vh = (sh / mapState.scale / ih) * MAP_VIEWBOX_H
+      svg.setAttribute('viewBox', `${vx0.toFixed(3)} ${vy0.toFixed(3)} ${vw.toFixed(3)} ${vh.toFixed(3)}`)
+    }
+  }
+
+  function scheduleRender(): void {
+    if (!drawRaf) drawRaf = requestAnimationFrame(renderNow)
+  }
+
+  function animateTo(targetX: number, targetY: number, targetScale: number): void {
+    stopTween()
+    if (document.body.classList.contains('reduce-motion')) {
+      mapState.x = targetX
+      mapState.y = targetY
+      mapState.scale = targetScale
+      renderNow()
+      return
+    }
+    const sx = mapState.x
+    const sy = mapState.y
+    const ss = mapState.scale
+    // Clamp destination first so tween finishes cleanly at final clamped bounds
+    mapState.x = targetX
+    mapState.y = targetY
+    mapState.scale = targetScale
+    clampViewport()
+    const ex = mapState.x
+    const ey = mapState.y
+    const es = mapState.scale
+    mapState.x = sx
+    mapState.y = sy
+    mapState.scale = ss
+
+    const t0 = performance.now()
+    const dur = 260
+    const step = (now: number) => {
+      const p = Math.min(1, (now - t0) / dur)
+      const ease = 1 - Math.pow(1 - p, 3)
+      mapState.x = sx + (ex - sx) * ease
+      mapState.y = sy + (ey - sy) * ease
+      mapState.scale = ss + (es - ss) * ease
+      renderNow()
+      if (p < 1) tweenRaf = requestAnimationFrame(step)
+      else tweenRaf = 0
+    }
+    tweenRaf = requestAnimationFrame(step)
+  }
+
+  function applyMapTransform(animate = false): void {
+    if (!mapState.ready) return
+    if (animate) {
+      animateTo(mapState.x, mapState.y, mapState.scale)
+    } else {
+      stopTween()
+      renderNow()
+    }
   }
 
   function syncHotspotsLayer(): void {
     const img = getEl('mapImg') as HTMLImageElement | null
-    const canvas = getEl('mapCanvas')
     const svg = getEl('mapHotspots')
-    if (!img || !canvas || !svg || !img.naturalWidth) return
-    canvas.style.width = img.naturalWidth + 'px'
-    canvas.style.height = img.naturalHeight + 'px'
+    if (!img || !svg || !img.naturalWidth) return
     if (!svg.dataset.built) {
       svg.dataset.built = '1'
+      svg.setAttribute('preserveAspectRatio', 'none')
       svg.setAttribute('viewBox', `0 0 ${MAP_VIEWBOX_W} ${MAP_VIEWBOX_H}`)
       svg.innerHTML = MAP_LOCATIONS.map(loc =>
         `<ellipse class="map-zone" data-map-loc="${esc(loc.id)}" cx="${loc.cx}" cy="${loc.cy}" rx="${loc.rx}" ry="${loc.ry}" role="button" aria-label="${esc(loc.name)}"><title>${esc(loc.name)}</title></ellipse>`
@@ -86,10 +238,9 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     const px = (loc.cx / MAP_VIEWBOX_W) * img.naturalWidth
     const py = (loc.cy / MAP_VIEWBOX_H) * img.naturalHeight
     const isDesktop = window.innerWidth >= 760
-    mapState.scale = targetScale
-    mapState.x = stage.clientWidth * (isDesktop ? 0.62 : 0.5) - px * targetScale
-    mapState.y = stage.clientHeight * (isDesktop ? 0.45 : 0.30) - py * targetScale
-    applyMapTransform(true)
+    const tx = stage.clientWidth * (isDesktop ? 0.62 : 0.5) - px * targetScale
+    const ty = stage.clientHeight * (isDesktop ? 0.45 : 0.30) - py * targetScale
+    animateTo(tx, ty, targetScale)
   }
 
   function ensureLocationVisible(loc: MapLocation): void {
@@ -103,21 +254,23 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     const sx = px * mapState.scale + mapState.x
     const sy = py * mapState.scale + mapState.y
     const isDesktop = window.innerWidth >= 760
+    let tx = mapState.x
+    let ty = mapState.y
     let changed = false
     if (!isDesktop) {
       const topSafe = 60
       const botSafe = sh * 0.50
       if (sy > botSafe || sy < topSafe) {
-        mapState.y = sh * 0.30 - py * mapState.scale
+        ty = sh * 0.30 - py * mapState.scale
         changed = true
       }
     }
     const padX = 36
     if (sx < padX || sx > sw - padX) {
-      mapState.x = sw / 2 - px * mapState.scale
+      tx = sw / 2 - px * mapState.scale
       changed = true
     }
-    if (changed) applyMapTransform(true)
+    if (changed) animateTo(tx, ty, mapState.scale)
   }
 
   function closeSearchPopover(): void {
@@ -158,7 +311,6 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     const pop = getEl('mapSearchPop')
     const input = getEl('mapSearchInput') as HTMLInputElement | null
     if (!pop) return
-    // Close bottom sheet if open so search has clean room
     if (mapState.selectedId) selectLocation('', false)
     pop.hidden = false
     if (input) {
@@ -234,7 +386,6 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     const vy = (imgY / img.naturalHeight) * MAP_VIEWBOX_H
     if (vx < 0 || vx > MAP_VIEWBOX_W || vy < 0 || vy > MAP_VIEWBOX_H) return null
 
-    // Prefer exact ellipse hit (smallest area first so specific cities beat surrounding regions)
     let bestHit: MapLocation | null = null
     let bestArea = Infinity
     for (const loc of MAP_LOCATIONS) {
@@ -252,6 +403,7 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
   }
 
   function resetMapView(): void {
+    stopTween()
     const stage = getEl('mapStage')
     const img = getEl('mapImg') as HTMLImageElement | null
     if (!stage || !img || !img.naturalWidth || !stage.clientWidth) return
@@ -264,10 +416,11 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     mapState.y = (stage.clientHeight - img.naturalHeight * initial) / 2
     mapState.ready = true
     syncHotspotsLayer()
-    applyMapTransform()
+    renderNow()
   }
 
   function zoomMapBy(factor: number, cx?: number, cy?: number): void {
+    stopTween()
     const stage = getEl('mapStage')
     if (!mapState.ready || !stage) return
     const px = cx ?? stage.clientWidth / 2
@@ -277,7 +430,7 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     mapState.x = px - (px - mapState.x) * ratio
     mapState.y = py - (py - mapState.y) * ratio
     mapState.scale = next
-    applyMapTransform()
+    renderNow()
   }
 
   function bindSheetGestures(): void {
@@ -403,6 +556,14 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     bindSheetGestures()
     bindSearchControls()
 
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => {
+        if (mapState.ready && stage.clientWidth > 0 && stage.clientHeight > 0) {
+          scheduleRender()
+        }
+      }).observe(stage)
+    }
+
     stage.addEventListener('wheel', e => {
       if ((e.target as HTMLElement | null)?.closest('.map-loc-sheet, .map-search-pop')) return
       e.preventDefault()
@@ -411,6 +572,7 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     }, { passive: false })
     stage.addEventListener('pointerdown', e => {
       if ((e.target as HTMLElement | null)?.closest('.map-float-bar, .map-loc-sheet, .map-search-pop')) return
+      stopTween()
       stage.setPointerCapture(e.pointerId)
       mapState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (mapState.pointers.size === 1) {
@@ -438,7 +600,7 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
         mapState.x += dx
         mapState.y += dy
         mapState.lastSingle = { x: e.clientX, y: e.clientY }
-        applyMapTransform()
+        scheduleRender()
       } else if (mapState.pointers.size === 2 && mapState.startMid) {
         const [a, b] = [...mapState.pointers.values()]
         const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1
@@ -447,7 +609,7 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
         mapState.x = mapState.startMid.x - (mapState.startMid.x - mapState.x) * ratio
         mapState.y = mapState.startMid.y - (mapState.startMid.y - mapState.y) * ratio
         mapState.scale = desired
-        applyMapTransform()
+        scheduleRender()
       }
     })
     let lastTapAt = 0
