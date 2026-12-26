@@ -1,7 +1,7 @@
 import { makeEffects } from './effectFilters'
 import { makeGrid } from './cards'
 import { fold, type Reader } from './db'
-import { CAT_GROUPS, DEITY_GROUPS, STORAGE_KEY, TRAP_GROUPS, TRAP_LETHALITY, USAGE_BTNS, esc, groupOf } from './constants'
+import { CAT_GROUPS, DEITY_GROUPS, STORAGE_KEY, USAGE_BTNS, esc, groupOf } from './constants'
 import { buildEquipmentIndexes, eqInGroup as eqInGroupBase, expandReq } from './equipmentUtils'
 import { createRichTextEngine } from './richText'
 import { cleanState as cleanStateBase, defaultState as defaultStateBase, type FavoriteList, type GrimoireState } from './state'
@@ -12,7 +12,7 @@ import { buildPlainCopyText as buildPlainCopyTextBase } from './plainCopy'
 import type { CardPosition, ReaderContext } from './readerContext'
 import { recordRecent, renderCatalog, renderCatalogControls, renderCrossHints, renderRecentStrip } from './catalogView'
 import { renderEquipment, renderEquipmentControls } from './equipmentView'
-import { renderCombat, renderConditions, renderDeities, renderGuide, renderMonsters, renderPantheonRelationsDialog, renderReference, renderTraps, updateBoonUI } from './referenceView'
+import { renderCombat, renderConditions, renderDeities, renderGuide, renderMonsters, renderPantheonRelationsDialog, renderReference, updateBoonUI } from './referenceView'
 import { deityRelationSummary } from './deityRelations'
 import { defaultMarkerCount, openAssignLists, openCustomDialog, openTagEditor, renderFavorites, toggleStar, updateNavFavBadge } from './favoritesView'
 import { openArtLightbox, openDetail, stepLightboxGallery } from './detailView'
@@ -32,7 +32,6 @@ export function boot(reader: Reader): void {
   const eqById = new Map<string, any>(DATA.equipment.map((e: any) => [e.id, e]))
   const condById = new Map<string, any>(DATA.conditions.map((c: any) => [c.id, c]))
   const deityById = new Map<string, any>(DATA.deities.map((d: any) => [d.id, d]))
-  const trapById = new Map<string, any>((DATA.traps || []).map((t: any) => [t.id, t]))
   const monsterById = new Map<string, any>((DATA.monsters || []).map((m: any) => [m.id, m]))
   const magicById = new Map<string, any>(DATA.magicRules.map((m: any) => [m.id, m]))
 
@@ -48,7 +47,7 @@ export function boot(reader: Reader): void {
 
   const eqInGroup = (entry: any, group: string) => eqInGroupBase(entry, group, DATA.equipment, DATA.equipmentFull)
   const { propsCache: eqPropsCache, searchIndex: eqSearch } = buildEquipmentIndexes(DATA.equipment, DATA.equipmentFull)
-  const { survivalCards, borderlandsGuide, condSearch, deitySearch, trapSearch, monsterSearch, ruleEntries, guideSearch } = buildReferenceIndexes(DATA)
+  const { survivalCards, borderlandsGuide, condSearch, deitySearch, monsterSearch, ruleEntries, guideSearch } = buildReferenceIndexes(DATA)
   const { pathIndex, traditionIndex, pathList, traditionList } = buildProgressionIndexes(DATA.records)
   const { diceText, showRollBar, richText, richEquipmentText, richDeityRelations, readableDescription } =
     createRichTextEngine(DATA, condById, deityById, recChildren)
@@ -81,7 +80,6 @@ export function boot(reader: Reader): void {
     equip: makeGrid($('eqGrid'), 'equipment'),
     cond: makeGrid($('condGrid'), 'conditions'),
     deity: makeGrid($('deityGrid'), 'deities'),
-    trap: makeGrid($('trapGrid'), 'traps'),
     monster: makeGrid($('monsterGrid'), 'monsters'),
     favorites: makeGrid($('favGrid'), 'favorites')
   }
@@ -98,7 +96,6 @@ export function boot(reader: Reader): void {
     eqById,
     condById,
     deityById,
-    trapById,
     monsterById,
     magicById,
     effectCache,
@@ -109,7 +106,6 @@ export function boot(reader: Reader): void {
     borderlandsGuide,
     condSearch,
     deitySearch,
-    trapSearch,
     monsterSearch,
     ruleEntries,
     guideSearch,
@@ -125,7 +121,7 @@ export function boot(reader: Reader): void {
     richDeityRelations,
     readableDescription,
     buildPlainCopyText: (kind, id) => buildPlainCopyTextBase(kind, id, {
-      recById, eqById, condById, deityById, trapById, monsterById, magicById,
+      recById, eqById, condById, deityById, monsterById, magicById,
       equipmentFull: DATA.equipmentFull, equipmentRules: DATA.equipmentRules,
       packName: reader.info.name, activeList: () => ctx.activeList()
     }),
@@ -164,7 +160,6 @@ export function boot(reader: Reader): void {
       if (kind === 'equip') return eqById.get(id)?.name || ''
       if (kind === 'cond') return condById.get(id)?.name || ''
       if (kind === 'deity') return deityById.get(id)?.name || ''
-      if (kind === 'trap') return trapById.get(id)?.name || ''
       if (kind === 'monster') return monsterById.get(id)?.name || ''
       if (kind === 'custom') return list?.custom?.[id]?.name || ''
       return ''
@@ -182,8 +177,6 @@ export function boot(reader: Reader): void {
           cultCount: r.tradition ? DATA.records.filter((x: any) => x.tradition === r.tradition).length : 0,
           relSummary: kind === 'deity' ? deityRelationSummary(r.id) : undefined
         }
-      } else if (kind === 'trap') {
-        row = { ...r, url: r.img ? assetUrl(r.img) : '' }
       }
       return { kind: finalKind, row, itemKey, starred: ctx.isStarredInActive(itemKey), position }
     },
@@ -309,7 +302,6 @@ export function boot(reader: Reader): void {
     renderConditions: () => renderConditions(ctx),
     renderDeities: () => renderDeities(ctx),
     renderPantheonRelationsDialog: () => renderPantheonRelationsDialog(ctx),
-    renderTraps: () => renderTraps(ctx),
     renderMonsters: (resetLimit = false) => renderMonsters(ctx, resetLimit),
     updateBoonUI: () => updateBoonUI(ctx),
     renderCombat: () => renderCombat(ctx),
@@ -347,17 +339,15 @@ export function boot(reader: Reader): void {
     fitQuickRow($('catGroups'))
     fitQuickRow($('catUsage'))
     fitQuickRow($('deityGroups'))
-    fitQuickRow($('trapGroups'))
   })
 
   function initStaticControls(): void {
     $('mastSub').textContent = reader.info.packId === 'grimoire.demo'
       ? reader.info.name.split(' · ')[reader.ui === 'en' ? 1 : 0]
-      : reader.info.name
+      : (reader.ui === 'en' ? 'Offline player reference' : 'Справочник игрока')
     const available: Record<string, unknown> = {
       conditions: DATA.conditions.length,
       deities: DATA.deities.length,
-      traps: (DATA.traps || []).length,
       monsters: (DATA.monsters || []).length,
       combat: true,
       map: ASSETS.borderlands_map || borderlandsGuide.length
@@ -398,20 +388,12 @@ export function boot(reader: Reader): void {
     $('deityGroups').innerHTML = DEITY_GROUPS.map(([val, full, short]) =>
       `<button type="button" data-deity-group="${esc(val)}" aria-pressed="false" title="${esc(full)}"><span class="lbl-full">${esc(full)}</span><span class="lbl-short">${esc(short)}</span></button>`
     ).join('')
-    $('trapGroups').innerHTML = TRAP_GROUPS.map(([val, full, short]) =>
-      `<button type="button" data-trap-group="${esc(val)}" aria-pressed="false" title="${esc(full)}"><span class="lbl-full">${esc(full)}</span><span class="lbl-short">${esc(short)}</span></button>`
-    ).join('')
-    $('trapLethality').innerHTML = TRAP_LETHALITY.map(([val, full]) =>
-      `<button type="button" data-trap-lethality="${esc(val)}" aria-pressed="false">${esc(full)}</button>`
-    ).join('')
 
     rowResizeObserver.observe($('catGroups'))
     rowResizeObserver.observe($('catUsage'))
     rowResizeObserver.observe($('deityGroups'))
-    rowResizeObserver.observe($('trapGroups'))
 
     const extraCoverage: string[] = []
-    if ((DATA.traps || []).length) extraCoverage.push(`${DATA.traps.length} ловушек`)
     if ((DATA.monsters || []).length) extraCoverage.push(`${DATA.monsters.length} монстров`)
     $('aboutCoverage').textContent = `${DATA.records.length} способностей · ${DATA.equipment.length} предметов · ${DATA.conditions.length} состояний · ${DATA.deities.length} божеств` + (extraCoverage.length ? ' · ' + extraCoverage.join(' · ') : '')
   }

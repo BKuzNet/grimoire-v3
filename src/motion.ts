@@ -84,7 +84,7 @@ export function bindLightboxGestures(
   })
 }
 
-// Signature Moment 3: Condition SVG stroke draw + Trap lethality border pulse
+// Signature Moment 3: Condition SVG stroke draw
 export function animateConditionHero(detailBody: HTMLElement | null): void {
   if (!detailBody || !isMotionEnabled()) return
   const shapes = detailBody.querySelectorAll<SVGGeometryElement>('.cond-hero-ico path, .cond-hero-ico circle, .cond-hero-ico rect, .cond-hero-ico ellipse')
@@ -103,16 +103,6 @@ export function animateConditionHero(detailBody: HTMLElement | null): void {
     ch.style.animationDelay = `${idx * 35}ms`
     ch.classList.add('cond-chip-in')
   })
-}
-
-export function animateTrapPulse(detailDialog: HTMLElement | null, lethality: string): void {
-  if (!detailDialog || !isMotionEnabled()) return
-  const safe = ['low', 'medium', 'high', 'deadly'].includes(lethality) ? lethality : 'medium'
-  detailDialog.classList.remove('trap-pulse-low', 'trap-pulse-medium', 'trap-pulse-high', 'trap-pulse-deadly')
-  void detailDialog.offsetWidth
-  const cls = 'trap-pulse-' + safe
-  detailDialog.classList.add(cls)
-  window.setTimeout(() => detailDialog.classList.remove(cls), 520)
 }
 
 // Signature Moment 4: Live Dice Tumble & Crit/Fumble Reaction + Wild Magic Roulette

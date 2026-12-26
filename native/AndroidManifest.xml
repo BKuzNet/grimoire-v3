@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.grimoire.reader.personal" android:versionCode="30501" android:versionName="3.5.1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.grimoire.reader.personal" android:versionCode="30600" android:versionName="3.6.0">
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
  <supports-screens android:smallScreens="true" android:normalScreens="true" android:largeScreens="true" android:xlargeScreens="true" android:anyDensity="true" android:resizeable="true"/>
- <application android:label="Гримуар 3" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@style/AppTheme" android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="false" android:hardwareAccelerated="true" android:resizeableActivity="true" android:enableOnBackInvokedCallback="true" android:appCategory="productivity" android:extractNativeLibs="false">
+ <application android:label="Гримуар Странного Волшебника" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@style/AppTheme" android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="false" android:hardwareAccelerated="true" android:resizeableActivity="true" android:enableOnBackInvokedCallback="true" android:appCategory="productivity" android:extractNativeLibs="false">
   <activity android:name=".MainActivity" android:exported="true" android:resizeableActivity="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|fontScale|density">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>

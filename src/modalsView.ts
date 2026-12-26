@@ -1,5 +1,5 @@
 import { fold } from './db'
-import { TRAP_LETHALITY_LABEL, esc, groupOf } from './constants'
+import { esc, groupOf } from './constants'
 import { formatEquipmentParagraphs, isEquipmentTextRedundant } from './equipmentUtils'
 import type { DetailRef, ReaderContext } from './readerContext'
 
@@ -21,7 +21,7 @@ export function renderOmniResults(ctx: ReaderContext): void {
   const q = fold(raw)
   const words = q ? q.split(' ').filter(Boolean) : []
   if (q.length < 2) {
-    const kindLabels: Record<string, string> = { record: 'Способность', equip: 'Снаряжение', cond: 'Состояние', deity: 'Божество', trap: 'Ловушка', monster: 'Монстр' }
+    const kindLabels: Record<string, string> = { record: 'Способность', equip: 'Снаряжение', cond: 'Состояние', deity: 'Божество', monster: 'Монстр' }
     const recentHtml = state.recent.length ? `<div class="omni-group">
       <div class="omni-group-head"><h4>Недавно смотрели</h4></div>
       <div class="omni-list">${state.recent.map(key => {
@@ -38,7 +38,6 @@ export function renderOmniResults(ctx: ReaderContext): void {
        <button type="button" class="omni-item" data-omni-action="traditions"><div><strong>Дерево традиций (${traditionList.length})</strong><small>Таланты и заклинания по рангам</small></div><span>→</span></button>
        <button type="button" class="omni-item" data-omni-action="conditions"><div><strong>Состояния (${data.conditions.length})</strong><small>Визуальные карточки и штрафы</small></div><span>→</span></button>
        <button type="button" class="omni-item" data-omni-action="deities"><div><strong>Божества (${data.deities.length})</strong><small>Карты Таро, досье и культы</small></div><span>→</span></button>
-       <button type="button" class="omni-item" data-omni-action="traps"><div><strong>Ловушки (${(data.traps || []).length})</strong><small>Механические, магические и природные опасности</small></div><span>→</span></button>
        <button type="button" class="omni-item" data-omni-action="monsters"><div><strong>Монстры (${(data.monsters || []).length})</strong><small>Галерея иллюстраций для показа за столом</small></div><span>→</span></button>
        <button type="button" class="omni-item" data-omni-action="rules"><div><strong>Правила боя, выживания и калькулятор к20</strong><small>Преимущества, помехи, свет, отдых, Дикая магия</small></div><span>→</span></button>
        <button type="button" class="omni-item" data-omni-action="map"><div><strong>Карта и путеводитель по Приграничью</strong><small>Дороги, быт, климат, известные имена</small></div><span>→</span></button>
@@ -48,7 +47,6 @@ export function renderOmniResults(ctx: ReaderContext): void {
     const avail: Record<string, unknown> = {
       conditions: data.conditions.length,
       deities: data.deities.length,
-      traps: (data.traps || []).length,
       monsters: (data.monsters || []).length,
       map: assets.borderlands_map || borderlandsGuide.length,
       paths: pathList.length,
@@ -69,7 +67,6 @@ export function renderOmniResults(ctx: ReaderContext): void {
   const eqs = data.equipment.filter((e: any) => words.every(w => (ctx.eqSearch.get(e.id) || '').includes(w))).sort((a: any, b: any) => rankHit(a.name) - rankHit(b.name) || a.name.localeCompare(b.name, 'ru'))
   const conds = data.conditions.filter((c: any) => words.every(w => (ctx.condSearch.get(c.id) || '').includes(w)))
   const deities = data.deities.filter((d: any) => words.every(w => (ctx.deitySearch.get(d.id) || '').includes(w)))
-  const traps = (data.traps || []).filter((t: any) => words.every(w => (ctx.trapSearch.get(t.id) || '').includes(w))).sort((a: any, b: any) => rankHit(a.name) - rankHit(b.name) || a.name.localeCompare(b.name, 'ru'))
   const monsters = (data.monsters || []).filter((m: any) => words.every(w => (ctx.monsterSearch.get(m.id) || '').includes(w))).sort((a: any, b: any) => rankHit(a.name) - rankHit(b.name) || a.name.localeCompare(b.name, 'ru'))
   const rules = ctx.ruleEntries.filter(r => words.every(w => r.hay.includes(w)))
   const guides = borderlandsGuide.filter(g => words.every(w => (ctx.guideSearch.get(g.id) || '').includes(w)))
@@ -97,12 +94,6 @@ export function renderOmniResults(ctx: ReaderContext): void {
     blocks.push(`<div class="omni-group">
       <div class="omni-group-head"><h4>Божества (${deities.length})</h4></div>
       <div class="omni-list">${deities.map((d: any) => `<button type="button" class="omni-item" data-omni-open-kind="deity" data-omni-open-id="${esc(d.id)}"><div><strong>${esc(d.name)}</strong><small>${esc(d.faithGroup)} · ${esc(d.epithets)}</small></div><span>→</span></button>`).join('')}</div>
-     </div>`)
-  }
-  if (traps.length) {
-    blocks.push(`<div class="omni-group">
-      <div class="omni-group-head"><h4>Ловушки (${traps.length})</h4><button type="button" class="btn-link" data-omni-jump="traps" data-omni-q="${esc(raw)}">Все в ловушках →</button></div>
-      <div class="omni-list">${traps.slice(0, 5).map((t: any) => `<button type="button" class="omni-item" data-omni-open-kind="trap" data-omni-open-id="${esc(t.id)}"><div><strong>${esc(t.name)}</strong><small>${esc(t.categoryLabel)} · ${esc(TRAP_LETHALITY_LABEL[t.lethality] || t.lethality)}</small></div><span>→</span></button>`).join('')}</div>
      </div>`)
   }
   if (monsters.length) {
@@ -313,21 +304,6 @@ export function renderCompareColumn(ctx: ReaderContext, slot: DetailRef | null):
      <p style="margin:0 0 6px;font-weight:600;color:var(--accent)">${esc(d.epithets)}</p>
      <p class="tiny muted" style="margin:0 0 10px">${esc(d.domains)}</p>
      <div class="detail-prose"><p>${esc(d.summary)}</p><p><strong>Культы:</strong> ${esc(d.cults)}</p><p><strong>Символы:</strong> ${esc(d.symbols)}</p></div>
-    </div>`
-  }
-  if (kind === 'trap') {
-    const t = ctx.trapById.get(id)
-    if (!t) return ''
-    return `<div class="compare-col">
-     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-      <div><div class="eyebrow">${esc(t.categoryLabel)}</div><h3>${esc(t.name)}</h3></div>
-      ${starBtn}
-     </div>
-     <dl class="facts">
-      <div class="fact"><dt>Опасность</dt><dd><span class="lethality-pill is-${esc(t.lethality)}">${esc(TRAP_LETHALITY_LABEL[t.lethality] || t.lethality)}</span></dd></div>
-      <div class="fact wide"><dt>Кратко</dt><dd>${ctx.richText(t.summary)}</dd></div>
-     </dl>
-     <div class="detail-prose"><p>${ctx.richText(t.text)}</p></div>
     </div>`
   }
   if (kind === 'custom') {

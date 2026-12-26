@@ -68,30 +68,6 @@ export const DEITY_GROUPS: readonly ButtonTriple[] = [
   ['Прочие', 'Прочие', 'Прочие']
 ]
 
-export const TRAP_GROUPS: readonly ButtonTriple[] = [
-  ['', 'Все', 'Все'],
-  ['mechanical', 'Механические', 'Мех.'],
-  ['magic', 'Магические', 'Магия'],
-  ['natural', 'Природные', 'Природа'],
-  ['terrain', 'Окружение', 'Окруж.'],
-  ['zone', 'Зоны и места', 'Зоны']
-]
-
-export const TRAP_LETHALITY: readonly ButtonTriple[] = [
-  ['', 'Все', 'Все'],
-  ['low', 'Низкая', 'Низк.'],
-  ['medium', 'Средняя', 'Средн.'],
-  ['high', 'Высокая', 'Высок.'],
-  ['deadly', 'Смертельная', 'Смерт.']
-]
-
-export const TRAP_LETHALITY_LABEL: Readonly<Record<string, string>> = {
-  low: 'Низкая',
-  medium: 'Средняя',
-  high: 'Высокая',
-  deadly: 'Смертельная'
-}
-
 const ESC_MAP: Readonly<Record<string, string>> = {
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }

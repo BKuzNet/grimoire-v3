@@ -46,21 +46,23 @@ const { pathToFileURL } = require('node:url')
     assert.equal(await p.locator('#artLightboxImg.is-flipped-180').count(), 0, 'Rotation reset on reopen')
     await p.locator('#artLightbox [data-close="artLightbox"]').click()
 
-    // 4. Condition SVG stroke draw + Trap lethality pulse + live dice roll
+    // 4. Condition SVG stroke draw + live dice roll in spell detail
     await p.click('[data-ref-tab="conditions"]')
     await p.locator('#condGrid .cond-art-wrap').first().click()
     await p.waitForSelector('#detailDialog[open]')
     assert.ok(await p.locator('.cond-hero-ico').count() >= 1, 'Condition hero icon present')
     await p.locator('#detailDialog [data-close="detailDialog"]').click()
 
-    await p.click('[data-ref-tab="traps"]')
-    await p.click('[data-trap-lethality="deadly"]')
-    await p.locator('#trapGrid [data-open-kind="trap"]').first().click()
+    await p.click('.bottom-nav [data-nav="catalog"]')
+    await p.fill('#catSearch', 'Какофония')
+    await p.locator('#catGrid [data-open-kind="record"]').first().click()
     await p.waitForSelector('#detailDialog[open]')
     await p.locator('#detailBody [data-roll-expr]').first().click()
     await p.waitForTimeout(260)
     assert.match(await p.innerText('#detailRollBar'), /Бросок: \d+/)
     await p.locator('#detailDialog [data-close="detailDialog"]').click()
+    await p.click('#catSearchClear')
+    await p.click('.bottom-nav [data-nav="reference"]')
 
     // 5. Reduce Motion toggle disables overlays and persists
     await p.click('#infoBtn')

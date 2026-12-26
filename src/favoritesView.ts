@@ -47,7 +47,7 @@ export function renderFavorites(ctx: ReaderContext): void {
   if ($('favTypeFilter')) $('favTypeFilter').hidden = isEmptyClean
   if ($('favToolbar')) $('favToolbar').hidden = isEmptyClean
 
-  const countsByType: Record<string, number> = { record: 0, equip: 0, cond: 0, deity: 0, trap: 0, monster: 0, custom: 0 }
+  const countsByType: Record<string, number> = { record: 0, equip: 0, cond: 0, deity: 0, monster: 0, custom: 0 }
   for (const k of list.items) {
     const t = k.split(':')[0]
     if (Object.hasOwn(countsByType, t)) countsByType[t]++
@@ -58,7 +58,6 @@ export function renderFavorites(ctx: ReaderContext): void {
     ['equip', `Снаряжение (${countsByType.equip})`],
     ['cond', `Состояния (${countsByType.cond})`],
     ['deity', `Божества (${countsByType.deity})`],
-    ['trap', `Ловушки (${countsByType.trap})`],
     ['monster', `Монстры (${countsByType.monster})`],
     ['custom', `Свои (${countsByType.custom})`]
   ]
@@ -79,7 +78,6 @@ export function renderFavorites(ctx: ReaderContext): void {
     const hay = kind === 'equip' ? (ctx.eqSearch.get(id) || '')
       : kind === 'cond' ? (ctx.condSearch.get(id) || '')
       : kind === 'deity' ? (ctx.deitySearch.get(id) || '')
-      : kind === 'trap' ? (ctx.trapSearch.get(id) || '')
       : kind === 'monster' ? (ctx.monsterSearch.get(id) || '')
       : fold((list.custom?.[id]?.name || '') + ' ' + (list.custom?.[id]?.text || ''))
     const note = fold(list.notes?.[k] || '')
@@ -87,7 +85,7 @@ export function renderFavorites(ctx: ReaderContext): void {
   })
 
   const pinnedSet = new Set(list.pinned || [])
-  const ord: Record<string, number> = { record: 0, equip: 1, cond: 2, deity: 3, trap: 4, monster: 5, custom: 6 }
+  const ord: Record<string, number> = { record: 0, equip: 1, cond: 2, deity: 3, monster: 4, custom: 5 }
   const cmpBase = state.favFilters.sort === 'name'
     ? (a: string, b: string) => ctx.itemTitle(a, list).localeCompare(ctx.itemTitle(b, list), 'ru')
     : state.favFilters.sort === 'kind'
@@ -111,7 +109,6 @@ export function renderFavorites(ctx: ReaderContext): void {
     equip: ctx.eqById,
     cond: ctx.condById,
     deity: ctx.deityById,
-    trap: ctx.trapById,
     monster: ctx.monsterById
   }
   ctx.visibleFavorites = keys

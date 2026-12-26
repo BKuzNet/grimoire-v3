@@ -1,4 +1,4 @@
-import { CAT_GROUPS, DEITY_GROUPS, EQ_GROUPS, EQ_PROP_NAMES, TAGS, TRAP_GROUPS, TRAP_LETHALITY, USAGE_BTNS } from './constants'
+import { CAT_GROUPS, DEITY_GROUPS, EQ_GROUPS, EQ_PROP_NAMES, TAGS, USAGE_BTNS } from './constants'
 
 export interface CustomCard {
   id: string
@@ -27,7 +27,7 @@ export interface GrimoireState {
   keepAwake: boolean
   reduceMotion: boolean
   tab: 'catalog' | 'equipment' | 'reference' | 'favorites'
-  refTab: 'conditions' | 'deities' | 'traps' | 'monsters' | 'combat' | 'map'
+  refTab: 'conditions' | 'deities' | 'monsters' | 'combat' | 'map'
   lists: FavoriteList[]
   activeListId: string
   tagOverrides: Record<string, string[]>
@@ -67,15 +67,12 @@ export interface GrimoireState {
     condSearch: string
     deitySearch: string
     deityGroup: string
-    trapSearch: string
-    trapGroup: string
-    trapLethality: string
     monsterSearch: string
     guideSearch: string
   }
   favFilters: {
     search: string
-    type: '' | 'record' | 'equip' | 'cond' | 'deity' | 'trap' | 'monster' | 'custom'
+    type: '' | 'record' | 'equip' | 'cond' | 'deity' | 'monster' | 'custom'
     sort: 'order' | 'name' | 'kind'
   }
 }
@@ -116,7 +113,7 @@ export function defaultState(uiLang = 'ru'): GrimoireState {
       search: '', groups: [], quickExpanded: false, category: '', rarity: '', kind: 'all',
       source: '', min: '', max: '', properties: [], propMode: 'any', sort: 'name'
     },
-    refFilters: { condSearch: '', deitySearch: '', deityGroup: '', trapSearch: '', trapGroup: '', trapLethality: '', monsterSearch: '', guideSearch: '' },
+    refFilters: { condSearch: '', deitySearch: '', deityGroup: '', monsterSearch: '', guideSearch: '' },
     favFilters: { search: '', type: '', sort: 'order' }
   }
 }
@@ -125,7 +122,7 @@ export function validItemKey(key: unknown, customMap: Record<string, unknown> = 
   if (typeof key !== 'string') return false
   const [kind, id] = key.split(':')
   if (!id || !/^[a-zA-Z0-9_-]{1,80}$/.test(id) || key !== kind + ':' + id || Object.hasOwn(Object.prototype, id)) return false
-  if (kind === 'record' || kind === 'equip' || kind === 'cond' || kind === 'deity' || kind === 'trap' || kind === 'monster') return true
+  if (kind === 'record' || kind === 'equip' || kind === 'cond' || kind === 'deity' || kind === 'monster') return true
   if (kind === 'custom') return Object.hasOwn(customMap, id)
   return false
 }
@@ -200,7 +197,7 @@ export function cleanState(raw: any, uiLang = 'ru'): GrimoireState {
   d.keepAwake = !!raw.keepAwake
   d.reduceMotion = !!raw.reduceMotion
   d.tab = (['catalog', 'equipment', 'reference', 'favorites'] as const).includes(raw.tab) ? raw.tab : 'catalog'
-  d.refTab = (['conditions', 'deities', 'traps', 'monsters', 'combat', 'map'] as const).includes(raw.refTab) ? raw.refTab : 'conditions'
+  d.refTab = (['conditions', 'deities', 'monsters', 'combat', 'map'] as const).includes(raw.refTab) ? raw.refTab : 'conditions'
   if (Array.isArray(raw.lists) && raw.lists.length) {
     const seen = new Set<string>()
     d.lists = raw.lists.map((l: any, i: number) => {
@@ -251,15 +248,12 @@ export function cleanState(raw: any, uiLang = 'ru'): GrimoireState {
   d.refFilters.condSearch = String(rf.condSearch || '').slice(0, 100)
   d.refFilters.deitySearch = String(rf.deitySearch || '').slice(0, 100)
   d.refFilters.deityGroup = DEITY_GROUPS.some(g => g[0] === rf.deityGroup) ? rf.deityGroup : ''
-  d.refFilters.trapSearch = String(rf.trapSearch || '').slice(0, 100)
-  d.refFilters.trapGroup = TRAP_GROUPS.some(g => g[0] === rf.trapGroup) ? rf.trapGroup : ''
-  d.refFilters.trapLethality = TRAP_LETHALITY.some(g => g[0] === rf.trapLethality) ? rf.trapLethality : ''
   d.refFilters.monsterSearch = String(rf.monsterSearch || '').slice(0, 100)
   d.refFilters.guideSearch = String(rf.guideSearch || '').slice(0, 100)
 
   const ff = raw.favFilters || {}
   d.favFilters.search = String(ff.search || '').slice(0, 140)
-  d.favFilters.type = (['', 'record', 'equip', 'cond', 'deity', 'trap', 'monster', 'custom'] as const).includes(ff.type) ? ff.type : ''
+  d.favFilters.type = (['', 'record', 'equip', 'cond', 'deity', 'monster', 'custom'] as const).includes(ff.type) ? ff.type : ''
   d.favFilters.sort = (['order', 'name', 'kind'] as const).includes(ff.sort) ? ff.sort : 'order'
   return d
 }

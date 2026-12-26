@@ -11,7 +11,8 @@ const JSZip = require('jszip')
   const manifest = JSON.parse(await zip.file('manifest.json').async('string'))
   const ref = JSON.parse(await zip.file('ru/reference.json').async('string'))
   assert.match(manifest.version, /^1\.[4-9]\.\d+$/)
-  assert.equal(ref.traps.length, 60, 'Expected 60 traps')
+  assert.equal(ref.traps.length, 0, 'Traps removed from pack')
+  assert.equal(Object.keys(zip.files).filter(k => k.startsWith('media/traps/')).length, 0, 'No trap media in pack')
   assert.equal(ref.monsters.length, 332, 'Expected 332 monsters')
   for (const m of ref.monsters) {
     assert.ok(zip.file('media/' + m.img + '.webp'), 'Missing monster webp: ' + m.img)
@@ -44,39 +45,19 @@ const JSZip = require('jszip')
     await p.reload()
     await p.waitForSelector('html[data-ready]', { timeout: 30000 })
 
-    // Verify auto-upgrade to pack 1.4.0 & preserved favorite
+    // Verify auto-upgrade to pack 1.7.0 & preserved favorite
     await p.click('#infoBtn')
     assert.match(await p.innerText('#packChoice'), /1\.[4-9]\.\d+/, 'Auto-upgraded pack to 1.4.0+')
-    assert.match(await p.innerText('#aboutCoverage'), /60 ловушек · 332 монстров/)
+    assert.match(await p.innerText('#aboutCoverage'), /332 монстров/)
+    assert.equal(/ловуш/i.test(await p.innerText('#aboutCoverage')), false, 'No traps mentioned in coverage')
     await p.locator('#infoDialog [data-close="infoDialog"]').click()
-    assert.equal((await p.innerText('#navFavBadge')).trim(), '1', 'Favorite preserved across 3.1.0 -> 3.2.0')
+    assert.equal((await p.innerText('#navFavBadge')).trim(), '1', 'Favorite preserved across upgrade')
 
-    // Check 6 reference subtabs at 360px (no horizontal overflow)
+    // Check 5 reference subtabs at 360px (no horizontal overflow, no Traps tab)
     await p.click('.bottom-nav [data-nav="reference"]')
+    assert.equal(await p.locator('[data-ref-tab="traps"]').count(), 0, 'Traps subtab removed')
     const subtabsOverflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
-    assert.equal(subtabsOverflow, false, 'No horizontal overflow on 360px with 6 reference subtabs')
-
-    // Traps tab
-    await p.click('[data-ref-tab="traps"]')
-    assert.match(await p.innerText('#trapCount'), /60 из 60/)
-    await p.click('[data-trap-group="mechanical"]')
-    assert.match(await p.innerText('#trapCount'), /21 из 60/)
-    await p.click('[data-trap-group=""]')
-    await p.click('[data-trap-lethality="deadly"]')
-    assert.match(await p.innerText('#trapCount'), /9 из 60/)
-    await p.click('#trapResetBtn')
-    assert.match(await p.innerText('#trapCount'), /60 из 60/)
-    await p.fill('#trapSearch', 'Обвал')
-    assert.match(await p.innerText('#trapCount'), /1 из 60/)
-    await p.locator('#trapGrid [data-open-kind="trap"]').first().click()
-    await p.waitForSelector('#detailDialog[open]')
-    assert.equal((await p.innerText('#detailTitle')).trim(), 'Обвал')
-    // Clickable dice roll inside trap
-    await p.locator('#detailBody [data-roll-expr]').first().click()
-    assert.equal(await p.locator('#detailRollBar').isVisible(), true, 'Dice roll bar opened inside trap card')
-    // Star trap from detail dialog
-    await p.click('#detailStarBtn')
-    await p.locator('#detailDialog [data-close="detailDialog"]').click()
+    assert.equal(subtabsOverflow, false, 'No horizontal overflow on 360px with 5 reference subtabs')
 
     // Monsters tab (image-only gallery + lightbox)
     await p.click('[data-ref-tab="monsters"]')
@@ -97,19 +78,16 @@ const JSZip = require('jszip')
     assert.equal(await p.getAttribute('#artLightboxStar', 'aria-pressed'), 'true')
     await p.locator('#artLightbox [data-close="artLightbox"]').click()
 
-    // Omni-search finds traps and monsters
+    // Omni-search finds monsters and has no traps
     await p.click('#omniBtn')
     await p.fill('#omniInput', 'василиск')
     assert.match(await p.innerText('#omniBody'), /Монстры \(\d+\)/i)
-    await p.fill('#omniInput', 'коридор смерти')
-    assert.match(await p.innerText('#omniBody'), /Ловушки \(\d+\)/i)
+    assert.equal(await p.locator('[data-omni-action="traps"]').count(), 0)
     await p.locator('#omniDialog [data-close="omniDialog"]').click()
 
-    // Favorites shows both trap and monster with type filters
+    // Favorites shows monster with type filter
     await p.click('.bottom-nav [data-nav="favorites"]')
-    assert.equal((await p.innerText('#navFavBadge')).trim(), '3')
-    await p.click('[data-fav-type="trap"]')
-    assert.equal(await p.locator('#favGrid article').count(), 1)
+    assert.equal((await p.innerText('#navFavBadge')).trim(), '2')
     await p.click('[data-fav-type="monster"]')
     assert.equal(await p.locator('#favGrid article').count(), 1)
     await p.locator('#favGrid .monster-art-wrap').first().click()
@@ -117,7 +95,7 @@ const JSZip = require('jszip')
     await p.locator('#artLightbox [data-close="artLightbox"]').click()
 
     assert.deepEqual(errs, [], 'Zero page errors')
-    console.log('PASS: 60 traps, 332 image-only monsters, lightbox, omni-search, favorites, and live 3.1.0 -> 3.2.0 upgrade')
+    console.log('PASS: 332 monsters, no traps, lightbox, omni-search, favorites, and live upgrade')
   } finally {
     await b.close()
     try { fs.unlinkSync(upgradeFile) } catch {}

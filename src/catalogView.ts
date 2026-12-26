@@ -4,7 +4,7 @@ import { fitQuickRow } from './uiHelpers'
 import type { ReaderContext } from './readerContext'
 
 export function recordRecent(ctx: ReaderContext, kind: string, id: string): void {
-  if (!['record', 'equip', 'cond', 'deity', 'trap', 'monster'].includes(kind)) return
+  if (!['record', 'equip', 'cond', 'deity', 'monster'].includes(kind)) return
   const key = kind + ':' + id
   ctx.state.recent = [key, ...ctx.state.recent.filter(x => x !== key)].slice(0, 6)
   ctx.save()
@@ -50,10 +50,6 @@ export function renderCrossHints(ctx: ReaderContext, targetEl: HTMLElement, quer
   if (excludeSection !== 'deities') {
     const n = ctx.data.deities.filter((d: any) => words.every(w => (ctx.deitySearch.get(d.id) || '').includes(w))).length
     if (n) hits.push({ label: `Божества (${n})`, go: 'deities' })
-  }
-  if (excludeSection !== 'traps' && (ctx.data.traps || []).length) {
-    const n = ctx.data.traps.filter((t: any) => words.every(w => (ctx.trapSearch.get(t.id) || '').includes(w))).length
-    if (n) hits.push({ label: `Ловушки (${n})`, go: 'traps' })
   }
   if (excludeSection !== 'monsters' && (ctx.data.monsters || []).length) {
     const n = ctx.data.monsters.filter((m: any) => words.every(w => (ctx.monsterSearch.get(m.id) || '').includes(w))).length

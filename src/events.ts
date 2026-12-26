@@ -93,7 +93,7 @@ function bindHeaderEvents(ctx: ReaderContext): void {
     }
   })
   $('detailCompareBtn').onclick = () => {
-    if (!ctx.currentDetail || !['record', 'equip', 'cond', 'deity', 'trap', 'custom'].includes(ctx.currentDetail.kind)) return
+    if (!ctx.currentDetail || !['record', 'equip', 'cond', 'deity', 'custom'].includes(ctx.currentDetail.kind)) return
     if (!ctx.compareA) {
       ctx.compareA = { ...ctx.currentDetail }
       ctx.updateCompareUI()
@@ -194,10 +194,6 @@ function bindDocumentClicks(ctx: ReaderContext): void {
       } else if (go === 'equipment') {
         ctx.state.eqFilters.search = q
         ctx.switchTab('equipment')
-      } else if (go === 'traps') {
-        ctx.state.refFilters.trapSearch = q
-        ctx.state.refTab = 'traps'
-        ctx.switchTab('reference')
       } else if (go === 'monsters') {
         ctx.state.refFilters.monsterSearch = q
         ctx.state.refTab = 'monsters'
@@ -231,7 +227,6 @@ function bindDocumentClicks(ctx: ReaderContext): void {
       else if (act === 'traditions') ctx.openBrowse('traditions')
       else if (act === 'conditions') { ctx.state.refTab = 'conditions'; ctx.switchTab('reference') }
       else if (act === 'deities') { ctx.state.refTab = 'deities'; ctx.switchTab('reference') }
-      else if (act === 'traps') { ctx.state.refTab = 'traps'; ctx.switchTab('reference') }
       else if (act === 'monsters') { ctx.state.refTab = 'monsters'; ctx.switchTab('reference') }
       else if (act === 'rules') { ctx.state.refTab = 'combat'; ctx.switchTab('reference') }
       else if (act === 'map') { ctx.state.refTab = 'map'; ctx.switchTab('reference') }
@@ -365,7 +360,6 @@ function bindDocumentClicks(ctx: ReaderContext): void {
       else if (go === 'equipment') { ctx.state.eqFilters.search = q; ctx.switchTab('equipment') }
       else if (go === 'conditions') { ctx.state.refFilters.condSearch = q; ctx.state.refTab = 'conditions'; ctx.switchTab('reference') }
       else if (go === 'deities') { ctx.state.refFilters.deitySearch = q; ctx.state.refTab = 'deities'; ctx.switchTab('reference') }
-      else if (go === 'traps') { ctx.state.refFilters.trapSearch = q; ctx.state.refTab = 'traps'; ctx.switchTab('reference') }
       else if (go === 'monsters') { ctx.state.refFilters.monsterSearch = q; ctx.state.refTab = 'monsters'; ctx.switchTab('reference') }
       return
     }
@@ -621,24 +615,6 @@ function bindDocumentClicks(ctx: ReaderContext): void {
       })
       return
     }
-    const tg = target.closest<HTMLElement>('[data-trap-group]')
-    if (tg) {
-      preserveScroll(() => {
-        ctx.state.refFilters.trapGroup = tg.dataset.trapGroup || ''
-        ctx.save()
-        ctx.renderTraps()
-      })
-      return
-    }
-    const tl = target.closest<HTMLElement>('[data-trap-lethality]')
-    if (tl) {
-      preserveScroll(() => {
-        ctx.state.refFilters.trapLethality = tl.dataset.trapLethality || ''
-        ctx.save()
-        ctx.renderTraps()
-      })
-      return
-    }
     const jc = target.closest<HTMLElement>('[data-jump-card]')
     if (jc) {
       $(jc.dataset.jumpCard || '')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -829,15 +805,6 @@ function bindFilterInputs(ctx: ReaderContext): void {
   $('condSearchClear').onclick = () => { ctx.state.refFilters.condSearch = ''; ctx.save(); ctx.renderConditions(); $('condSearch').focus() }
   $('deitySearch').oninput = (e: Event) => { ctx.state.refFilters.deitySearch = (e.target as HTMLInputElement).value; ctx.save(); ctx.renderDeities() }
   $('deitySearchClear').onclick = () => { ctx.state.refFilters.deitySearch = ''; ctx.save(); ctx.renderDeities(); $('deitySearch').focus() }
-  $('trapSearch').oninput = (e: Event) => { ctx.state.refFilters.trapSearch = (e.target as HTMLInputElement).value; ctx.save(); ctx.renderTraps() }
-  $('trapSearchClear').onclick = () => { ctx.state.refFilters.trapSearch = ''; ctx.save(); ctx.renderTraps(); $('trapSearch').focus() }
-  $('trapResetBtn').onclick = () => {
-    ctx.state.refFilters.trapSearch = ''
-    ctx.state.refFilters.trapGroup = ''
-    ctx.state.refFilters.trapLethality = ''
-    ctx.save()
-    ctx.renderTraps()
-  }
   $('monsterSearch').oninput = (e: Event) => { ctx.state.refFilters.monsterSearch = (e.target as HTMLInputElement).value; ctx.save(); ctx.renderMonsters(true) }
   $('monsterSearchClear').onclick = () => { ctx.state.refFilters.monsterSearch = ''; ctx.save(); ctx.renderMonsters(true); $('monsterSearch').focus() }
   $('monsterMoreBtn').onclick = () => { ctx.monsterLimit += 48; preserveScroll(() => ctx.renderMonsters(false)) }

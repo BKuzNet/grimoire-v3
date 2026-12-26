@@ -47,36 +47,6 @@ export function renderPantheonRelationsDialog(ctx: ReaderContext): void {
   body.innerHTML = renderPantheonPairsModalHTML(ctx.deityById, ctx.assetUrl, ctx.deityGraphFilter)
 }
 
-export function renderTraps(ctx: ReaderContext): void {
-  const { $, state, data, trapSearch } = ctx
-  const traps: any[] = data.traps || []
-  const rf = state.refFilters
-  const q = fold(rf.trapSearch)
-  const words = q ? q.split(' ').filter(Boolean) : []
-  if ($('trapSearch').value !== rf.trapSearch) $('trapSearch').value = rf.trapSearch
-  $('trapSearchClear').hidden = !rf.trapSearch
-  for (const b of $('trapGroups').querySelectorAll('button') as NodeListOf<HTMLButtonElement>) {
-    b.setAttribute('aria-pressed', String(b.dataset.trapGroup === rf.trapGroup))
-  }
-  for (const b of $('trapLethality').querySelectorAll('button') as NodeListOf<HTMLButtonElement>) {
-    b.setAttribute('aria-pressed', String(b.dataset.trapLethality === rf.trapLethality))
-  }
-  const matchGroup = (t: any) => {
-    if (!rf.trapGroup) return true
-    if (rf.trapGroup === 'zone') return t.category === 'magic-zone' || t.category === 'place'
-    return t.category === rf.trapGroup
-  }
-  const rows = traps.filter((t: any) =>
-    matchGroup(t) &&
-    (!rf.trapLethality || t.lethality === rf.trapLethality) &&
-    (!words.length || words.every(w => (trapSearch.get(t.id) || '').includes(w)))
-  )
-  $('trapCount').textContent = `Показано: ${rows.length} из ${traps.length}`
-  $('trapResetBtn').hidden = !(rf.trapSearch || rf.trapGroup || rf.trapLethality)
-  ctx.grids.trap({ items: rows.map((r: any) => ctx.card('trap', r)) })
-  requestAnimationFrame(() => fitQuickRow($('trapGroups')))
-}
-
 export function renderMonsters(ctx: ReaderContext, resetLimit = false): void {
   const { $, state, data, monsterSearch } = ctx
   if (resetLimit) ctx.monsterLimit = 48
@@ -270,12 +240,11 @@ export function renderReference(ctx: ReaderContext): void {
   if (activeTabBtn && !activeTabBtn.hidden) {
     requestAnimationFrame(() => activeTabBtn.scrollIntoView({ inline: 'center', block: 'nearest' }))
   }
-  for (const name of ['conditions', 'deities', 'traps', 'monsters', 'combat', 'map']) {
+  for (const name of ['conditions', 'deities', 'monsters', 'combat', 'map']) {
     $('ref-' + name).hidden = state.refTab !== name
   }
   if (state.refTab === 'conditions') renderConditions(ctx)
   else if (state.refTab === 'deities') renderDeities(ctx)
-  else if (state.refTab === 'traps') renderTraps(ctx)
   else if (state.refTab === 'monsters') renderMonsters(ctx)
   else if (state.refTab === 'combat') renderCombat(ctx)
   else if (state.refTab === 'map') {

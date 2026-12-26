@@ -1,6 +1,7 @@
 // Legacy controls retain their canonical filter values. Translate presentation only.
 const pairs=`Гримуар|Grimoire
-Гримуар 3.5.1|Grimoire 3.5.1
+Гримуар Странного Волшебника|Grimoire of the Weird Wizard
+Гримуар Странного Волшебника 3.6.0|Grimoire of the Weird Wizard 3.6.0
 Мир|World
 Связи пантеона (59)|Pantheon relations (59)
 Связи и вражда пантеона|Pantheon relations & feuds
@@ -27,27 +28,10 @@ const pairs=`Гримуар|Grimoire
 Следующий монстр|Next monster
 Уменьшить анимации|Reduce animations
 Повернуть к игрокам (180°)|Rotate 180° for players
-Ловушки|Traps
-Ловушка|Trap
 Монстры|Monsters
 Монстр|Monster
-Ловушки не найдены|No traps found
 Монстры не найдены|No monsters found
-Типы ловушек|Trap types
-Уровень опасности|Lethality
-Любая опасность|Any danger
-Низкая|Low
-Средняя|Medium
-Высокая|High
-Смертельная|Deadly
-Механические|Mechanical
-Магические|Magic
-Природные|Natural
-Окружение|Terrain
-Зоны и места|Zones
-Поиск ловушек|Search traps
 Поиск монстров|Search monsters
-Ловушка, опасность, эффект, урон...|Trap, hazard, effect, damage…
 Найти монстра по названию...|Find a monster by name…
 Реликвии|Relics
 Дополнительные правила|Additional rules
@@ -470,7 +454,7 @@ export function translate(v:string){
  .replace(/^([\wа-яё -]+) · (Новичок|Эксперт|Мастер)$/i,(_,a,b)=>(en.get(a)||a)+' · '+en.get(b))
 }
 export function localize(){
- document.title='Grimoire 3.3.0'
+ document.title='Grimoire of the Weird Wizard 3.6.0'
  function visit(node:Node){
   if(node instanceof Text){
    if(node.parentElement?.closest('textarea,.detail-prose,.card-title,.card-desc,.ref-item,.results-table,#detailTitle,#mastSub,#packages,.note-text'))return

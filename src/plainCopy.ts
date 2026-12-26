@@ -1,4 +1,4 @@
-import { TRAP_LETHALITY_LABEL, groupOf } from './constants'
+import { groupOf } from './constants'
 import { expandReq, formatEquipmentParagraphs, isEquipmentTextRedundant } from './equipmentUtils'
 import type { FavoriteList } from './state'
 
@@ -7,7 +7,6 @@ export interface PlainCopyContext {
   eqById: Map<string, any>
   condById: Map<string, any>
   deityById: Map<string, any>
-  trapById: Map<string, any>
   monsterById: Map<string, any>
   magicById: Map<string, any>
   equipmentFull: Record<string, any>
@@ -66,19 +65,6 @@ export function buildPlainCopyText(kind: string, id: string, ctx: PlainCopyConte
           `Связи: ${d.relations}`,
           `Источники: ${d.sourcePages}`
         ].filter(Boolean).join('\n')
-      : ''
-  }
-  if (kind === 'trap') {
-    const t = ctx.trapById.get(id)
-    return t
-      ? [
-          t.name,
-          `${t.categoryLabel} · Опасность: ${TRAP_LETHALITY_LABEL[t.lethality] || t.lethality}`,
-          t.summary,
-          '',
-          t.text,
-          `Источник: ${t.source || ctx.packName}, с. ${t.bookPage || t.page || ''}`
-        ].filter(x => x !== undefined && x !== '').join('\n')
       : ''
   }
   if (kind === 'monster') {

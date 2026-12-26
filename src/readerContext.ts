@@ -51,7 +51,6 @@ export interface ReaderGrids {
   equip: (model: any) => void
   cond: (model: any) => void
   deity: (model: any) => void
-  trap: (model: any) => void
   monster: (model: any) => void
   favorites: (model: any) => void
 }
@@ -72,7 +71,6 @@ export interface ReaderContext {
   eqById: Map<string, any>
   condById: Map<string, any>
   deityById: Map<string, any>
-  trapById: Map<string, any>
   monsterById: Map<string, any>
   magicById: Map<string, any>
   effectCache: Map<string, string[]>
@@ -83,7 +81,6 @@ export interface ReaderContext {
   borderlandsGuide: any[]
   condSearch: Map<string, string>
   deitySearch: Map<string, string>
-  trapSearch: Map<string, string>
   monsterSearch: Map<string, string>
   ruleEntries: RuleEntry[]
   guideSearch: Map<string, string>
@@ -166,7 +163,6 @@ export interface ReaderContext {
   renderConditions: () => void
   renderDeities: () => void
   renderPantheonRelationsDialog: () => void
-  renderTraps: () => void
   renderMonsters: (resetLimit?: boolean) => void
   updateBoonUI: () => void
   renderCombat: () => void

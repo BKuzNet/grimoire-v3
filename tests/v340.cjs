@@ -10,17 +10,14 @@ const JSZip = require('jszip')
   const zip = await JSZip.loadAsync(fs.readFileSync('private/Shadow-RU.gpack'), { checkCRC32: true })
   const manifest = JSON.parse(await zip.file('manifest.json').async('string'))
   const ref = JSON.parse(await zip.file('ru/reference.json').async('string'))
-  assert.equal(manifest.version, '1.6.0', 'Pack version is 1.6.0')
+  assert.equal(manifest.version, '1.7.0', 'Pack version is 1.7.0')
   assert.equal(ref.deities.length, 27)
   for (const d of ref.deities) {
     assert.ok(Array.isArray(d.lore) && d.lore.length >= 3, 'Deity has expanded book lore: ' + d.id)
   }
   assert.equal(manifest.minAppVersion, '3.4.0', 'minAppVersion is 3.4.0')
-  assert.equal(ref.traps.length, 60)
-  for (const t of ref.traps) {
-    assert.ok(t.img && t.img.startsWith('traps/'), 'Trap has img key: ' + t.id)
-    assert.ok(zip.file('media/' + t.img + '.webp'), 'Trap WebP present in pack: ' + t.img)
-  }
+  assert.equal(ref.traps.length, 0, 'Traps cleanly removed from pack')
+  assert.equal(Object.keys(zip.files).filter(k => k.startsWith('media/traps/')).length, 0, 'Zero trap WebPs in pack')
   assert.equal(ref.monsters.length, 332)
   for (const m of ref.monsters) {
     assert.ok(m.description && m.description.length > 20, 'Monster has visual description: ' + m.id)
@@ -53,11 +50,14 @@ const JSZip = require('jszip')
     await p.reload()
     await p.waitForSelector('html[data-ready]', { timeout: 30000 })
 
-    // Verify pack upgraded to 1.6.0 & favorite preserved
+    // Verify pack upgraded to 1.7.0, new title & favorite preserved
+    assert.equal((await p.innerText('.brand h1')).trim(), 'Гримуар Странного Волшебника')
+    assert.match(await p.title(), /Гримуар Странного Волшебника/)
     await p.click('#infoBtn')
-    assert.match(await p.innerText('#packChoice'), /1\.6\.0/, 'Auto-upgraded pack to 1.6.0')
+    assert.match(await p.innerText('#packChoice'), /1\.7\.0/, 'Auto-upgraded pack to 1.7.0')
+    assert.match(await p.innerText('#infoDialog h2'), /Гримуар Странного Волшебника 3\.6\.0/)
     await p.locator('#infoDialog [data-close="infoDialog"]').click()
-    assert.equal((await p.innerText('#navFavBadge')).trim(), '1', 'Favorite preserved across 3.3.0 -> 3.4.0')
+    assert.equal((await p.innerText('#navFavBadge')).trim(), '1', 'Favorite preserved across upgrade')
 
     // 3. Visual Artifact Fixes + full-card tap area (.card-foot opens card too)
     const tapHighlight = await p.evaluate(() => getComputedStyle(document.body).webkitTapHighlightColor)
@@ -68,16 +68,10 @@ const JSZip = require('jszip')
     assert.equal(await p.locator('#detailDialog .sheet-handle').isVisible(), true, 'Sheet drag handle visible on mobile')
     await p.locator('#detailDialog [data-close="detailDialog"]').click()
 
-    // 4. Illustrated Traps (60 visual cards + detail art hero)
+    // 4. Traps cleanly removed from Reference
     await p.click('.bottom-nav [data-nav="reference"]')
-    await p.click('[data-ref-tab="traps"]')
-    assert.equal(await p.locator('#trapGrid .trap-card').count(), 60, 'All 60 traps rendered as visual .trap-card')
-    const trapImgOk = await p.locator('#trapGrid .trap-art-wrap img').first().evaluate(img => img.complete && img.naturalWidth > 0)
-    assert.equal(trapImgOk, true, 'Trap illustration WebP loaded')
-    await p.locator('#trapGrid .trap-art-wrap').first().click()
-    await p.waitForSelector('#detailDialog[open]')
-    assert.equal(await p.locator('#detailBody .detail-art-btn.is-cond img').count(), 1, 'Trap detail shows hero illustration')
-    await p.locator('#detailDialog [data-close="detailDialog"]').click()
+    assert.equal(await p.locator('[data-ref-tab="traps"]').count(), 0, 'Traps tab removed')
+    assert.equal(await p.locator('#ref-traps').count(), 0, 'Traps section removed')
 
     // 5. Monster Lightbox: non-stat description + gallery prev/next + high-contrast buttons
     await p.click('[data-ref-tab="monsters"]')

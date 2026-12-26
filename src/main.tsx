@@ -72,10 +72,10 @@ function App({r}:{r:Reader}){
  return <Views navigation={<Navigation r={r}/>} packages={<Packages r={r}/>}/>
 }
 const root=createRoot(document.getElementById('root')!)
-root.render(<div className="loading"><strong>Гримуар</strong><small>Открываю материалы…</small></div>)
+root.render(<div className="loading"><strong>Гримуар Странного Волшебника</strong><small>Открываю материалы…</small></div>)
 openReader().then(r=>root.render(<App r={r}/>)).catch(e=>{
  console.error(e)
- root.render(<div className="loading"><strong>Не удалось открыть Гримуар</strong><small>{String(e).slice(0,320)}</small><button onClick={()=>location.reload()}>Повторить</button></div>)
+ root.render(<div className="loading"><strong>Не удалось открыть Гримуар Странного Волшебника</strong><small>{String(e).slice(0,320)}</small><button onClick={()=>location.reload()}>Повторить</button></div>)
 })
 if(location.protocol!=='file:'&&!window.AndroidApp&&!(window as any).Capacitor?.isNativePlatform?.()&&'serviceWorker' in navigator)
  navigator.serviceWorker.register('./sw.js').catch(console.error)

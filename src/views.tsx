@@ -11,7 +11,7 @@ function AppHeader() {
     <circle cx="24" cy="24" r="4"/>
    </svg>
    <span className="brand-text">
-    <h1>Гримуар</h1>
+    <h1>Гримуар Странного Волшебника</h1>
     <small id="mastSub"></small>
    </span>
   </button>
@@ -117,7 +117,6 @@ function ReferenceScreen() {
   <div className="subtabs" role="tablist" aria-label="Разделы памятки">
    <button type="button" role="tab" data-ref-tab="conditions" aria-pressed="true">Состояния</button>
    <button type="button" role="tab" data-ref-tab="deities" aria-pressed="false">Божества</button>
-   <button type="button" role="tab" data-ref-tab="traps" aria-pressed="false">Ловушки</button>
    <button type="button" role="tab" data-ref-tab="monsters" aria-pressed="false">Монстры</button>
    <button type="button" role="tab" data-ref-tab="combat" aria-pressed="false">Правила</button>
    <button type="button" role="tab" data-ref-tab="map" aria-pressed="false">Мир</button>
@@ -153,25 +152,6 @@ function ReferenceScreen() {
     </div>
    </div>
    <div id="deityGrid" className="deity-grid"></div>
-  </div>
-
-  <div id="ref-traps" hidden>
-   <div className="search-bar">
-    <div className="search-field">
-     <svg className="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-     <input id="trapSearch" type="search" maxLength={100} placeholder="Ловушка, опасность, эффект, урон..." aria-label="Поиск ловушек"/>
-     <button type="button" className="search-clear" id="trapSearchClear" aria-label="Очистить поиск" hidden>×</button>
-    </div>
-   </div>
-   <div id="trapGroups" className="quick-row" role="group" aria-label="Типы ловушек"></div>
-   <div id="trapLethality" className="chip-strip" role="group" aria-label="Уровень опасности"></div>
-   <div className="toolbar">
-    <span id="trapCount" className="result-count" role="status"></span>
-    <div className="toolbar-actions">
-     <button type="button" className="btn-link" id="trapResetBtn" hidden>Сбросить</button>
-    </div>
-   </div>
-   <div id="trapGrid" className="trap-grid"></div>
   </div>
 
   <div id="ref-monsters" hidden>
@@ -568,7 +548,7 @@ function InfoDialog({packages}:{packages:React.ReactNode}) {
  <div className="dialog-content form-stack">
   <div>
    <div className="eyebrow">Офлайн-справочник игрока</div>
-   <h2 style={{"marginBottom": "6px"}}>Гримуар 3.5.1</h2>
+   <h2 style={{"marginBottom": "6px"}}>Гримуар Странного Волшебника 3.6.0</h2>
    <p id="aboutCoverage" className="tiny muted" style={{"margin": "0"}}></p>
   </div>
   {packages}

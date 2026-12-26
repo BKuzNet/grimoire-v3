@@ -5,7 +5,7 @@ import crypto from 'node:crypto'
 import JSZip from 'jszip'
 const demo=process.argv.includes('--demo')
 const root=process.env.GRIMOIRE_SOURCE || '../tmp/grimoire_ux'
-const version=process.env.PACK_VERSION||(demo?'1.0.0':'1.6.0')
+const version=process.env.PACK_VERSION||(demo?'1.0.0':'1.7.0')
 const zip = new JSZip()
 const manifest={schemaVersion:1,minAppVersion:demo?'3.0.0':'3.4.0',packId:demo?'grimoire.demo':'shadow.weird-wizard',systemId:demo?'demo':'weird-wizard',version,
  name:demo?'Маяк на отмели · The Shoal Beacon':'Тень Странного Волшебника',
@@ -34,9 +34,9 @@ for(const locale of manifest.locales){
    for(const e of data.equipment){
     if(e.name.startsWith('Надпись ')){e.name=e.name.replace('Надпись','Свиток');const full=data.equipmentFull[e.id];if(full.name)full.name=e.name}
    }
-   data.traps=fs.existsSync('private/traps.json')?JSON.parse(fs.readFileSync('private/traps.json','utf8')):[]
+   data.traps=[]
    data.monsters=fs.existsSync('private/monsters.json')?JSON.parse(fs.readFileSync('private/monsters.json','utf8')):[]
-   for(const k of [...data.conditions,...data.deities,...data.monsters,...data.traps.filter(t=>t.img),{img:'borderlands_map'}]){
+   for(const k of [...data.conditions,...data.deities,...data.monsters,{img:'borderlands_map'}]){
      const file=k.img+'.webp'
      add('media/'+file,fs.readFileSync(path.join(root,'assets_cache',file)))
    }

@@ -34,18 +34,14 @@ export function buildReferenceIndexes(data: any) {
     ...survivalCards.map((c: any) => ({ id: c.id, kind: 'rulecard' as const, title: c.title, subtitle: c.subtitle, hay: fold([c.title, c.subtitle, ...c.items.flat()].join(' ')) })),
     ...data.magicRules.map((m: any) => ({ id: m.id, kind: 'magicrule' as const, title: m.name, subtitle: m.source || ('Правила магии · с. ' + m.page), hay: fold(m.name + ' ' + m.text) }))
   ]
-  const traps: any[] = data.traps || []
   const monsters: any[] = data.monsters || []
-  const trapSearch = new Map<string, string>(
-    traps.map((t: any) => [t.id, fold([t.name, t.categoryLabel, t.lethality, t.summary, t.text, t.source].join(' '))])
-  )
   const monsterSearch = new Map<string, string>(
     monsters.map((m: any) => [m.id, fold([m.name, m.description || '', m.source].join(' '))])
   )
   const guideSearch = new Map<string, string>(
     borderlandsGuide.map((g: any) => [g.id, fold([g.title, g.subtitle, ...g.items.flat()].join(' '))])
   )
-  return { survivalCards, borderlandsGuide, condSearch, deitySearch, trapSearch, monsterSearch, ruleEntries, guideSearch }
+  return { survivalCards, borderlandsGuide, condSearch, deitySearch, monsterSearch, ruleEntries, guideSearch }
 }
 
 const SPELL_RANK_ORDER: Readonly<Record<string, number>> = { 'Новичок': 1, 'Эксперт': 2, 'Мастер': 3 }

@@ -3,7 +3,7 @@ import type { ReaderContext } from './readerContext'
 import type { GrimoireState } from './state'
 
 const MAIN_TABS: readonly GrimoireState['tab'][] = ['catalog', 'equipment', 'reference', 'favorites']
-const REF_TABS: readonly GrimoireState['refTab'][] = ['conditions', 'deities', 'traps', 'monsters', 'combat', 'map']
+const REF_TABS: readonly GrimoireState['refTab'][] = ['conditions', 'deities', 'monsters', 'combat', 'map']
 
 let multiTouchUntil = 0
 

@@ -1,7 +1,6 @@
 import React from 'react'
 import {createRoot} from 'react-dom/client'
 import {flushSync} from 'react-dom'
-import {TRAP_LETHALITY_LABEL} from './constants'
 import {translate} from './locale'
 
 type Item={id:string;name:string}
@@ -11,14 +10,13 @@ type Equipment=Item & {category:string;price:string;rarity:string;text:string;de
 type Illustrated=Item & {url:string}
 type Condition=Illustrated & {svg:string;chips:string[]}
 type Deity=Illustrated & {cultCount:number;faithGroup:string;epithets:string;relSummary?:{kind:string;icon:string;count:number}[]}
-type Trap=Item & {category:string;categoryLabel:string;lethality:string;summary:string;source?:string;bookPage?:string;page?:number;url?:string}
 type Monster=Illustrated & {source?:string;page?:number}
 type Custom=Item & {text:string;category:string}
 type Entry={kind:'record';row:Ability}|{kind:'equip';row:Equipment}|{kind:'cond';row:Condition}|
- {kind:'deity';row:Deity}|{kind:'trap';row:Trap}|{kind:'monster';row:Monster}|{kind:'custom';row:Custom}|{kind:'missing';row:Item}
+ {kind:'deity';row:Deity}|{kind:'monster';row:Monster}|{kind:'custom';row:Custom}|{kind:'missing';row:Item}
 interface Position{pinned:boolean;index:number;count:number;canMove:boolean;note?:string;max:number;used:number}
 type Card=Entry & {itemKey:string;starred:boolean;position?:Position}
-type Section='catalog'|'equipment'|'conditions'|'deities'|'traps'|'monsters'|'favorites'
+type Section='catalog'|'equipment'|'conditions'|'deities'|'monsters'|'favorites'
 interface GridModel{
  items:Card[]
  loading?:boolean
@@ -61,7 +59,7 @@ function PositionBar({card:c}:{card:Card}){
 function Note({text}:{text?:string}){
  return text?<span className="note-dot" title={text}>✎ {tr('Заметка')}</span>:null
 }
-function TextCard({card:c}:{card:Extract<Card,{kind:'record'|'equip'|'trap'|'custom'}>}){
+function TextCard({card:c}:{card:Extract<Card,{kind:'record'|'equip'|'custom'}>}){
  const open={'data-open-kind':c.kind,'data-open-id':c.row.id}
  let subtitle='',tags:string[]=[],meta:React.ReactNode=null,description=''
  if(c.kind==='record'){
@@ -78,12 +76,6 @@ function TextCard({card:c}:{card:Extract<Card,{kind:'record'|'equip'|'trap'|'cus
   subtitle=e.category
   meta=<><span className="price-pill">{e.price}</span><span>{e.rarity}</span>{stat&&<span className="action-pill">{stat}</span>}</>
   tags=e.properties.slice(0,4);description=e.description
- }else if(c.kind==='trap'){
-  const t=c.row
-  const lethLabel=TRAP_LETHALITY_LABEL[t.lethality]||t.lethality
-  subtitle=t.categoryLabel
-  meta=<><span className={'lethality-pill is-'+t.lethality}>{tr(lethLabel)}</span>{t.bookPage&&<span>{'с. '+t.bookPage}</span>}</>
-  tags=[];description=t.summary
  }else{
   subtitle=tr('Своя карточка')+' · '+tr(c.row.category)
   tags=[c.row.category];description=c.row.text
@@ -100,7 +92,7 @@ function TextCard({card:c}:{card:Extract<Card,{kind:'record'|'equip'|'trap'|'cus
   </button>
   <Markers card={c}/>
   <div className="card-foot">
-   {c.position&&<span className="tag tag-type">{tr({record:'Способность',equip:'Снаряжение',trap:'Ловушка',custom:'Своя'}[c.kind])}</span>}
+   {c.position&&<span className="tag tag-type">{tr({record:'Способность',equip:'Снаряжение',custom:'Своя'}[c.kind])}</span>}
    {c.kind==='equip'&&c.row.special&&<span className="tag tag-accent">{tr('Магическое','Magic')}</span>}
    {tags.map((tag,i)=><span key={i} className="tag">{tr(tag)}</span>)}<Note text={c.position?.note}/>
   </div>
@@ -113,39 +105,36 @@ function Icon({svg}:{svg:string}){
   return React.createElement(name,{...props,key:i})
  })}</svg>
 }
-function PictureCard({card:c}:{card:Extract<Card,{kind:'cond'|'deity'|'monster'|'trap'}>}){
+function PictureCard({card:c}:{card:Extract<Card,{kind:'cond'|'deity'|'monster'}>}){
  const open={'data-open-kind':c.kind,'data-open-id':c.row.id}
- const url=c.kind==='trap'?(c.row.url||''):c.row.url
+ const url=c.row.url
  return <>
   <button type="button" className={c.kind+'-art-wrap'} {...open} aria-label={tr('Открыть карточку','Open card')+': '+c.row.name}>
    <img src={url} alt={c.row.name} loading="lazy" decoding="async"/>
    {c.kind==='cond'?<span className="cond-svg-badge" aria-hidden><Icon svg={c.row.svg}/></span>:
-    c.kind==='deity'&&c.row.cultCount>0?<span className="deity-cult-pill">{tr('Культ','Cult')} · {c.row.cultCount}</span>:
-    c.kind==='trap'?<span className={'lethality-pill trap-leth-badge is-'+c.row.lethality}>{tr(TRAP_LETHALITY_LABEL[c.row.lethality]||c.row.lethality)}</span>:null}
+    c.kind==='deity'&&c.row.cultCount>0?<span className="deity-cult-pill">{tr('Культ','Cult')} · {c.row.cultCount}</span>:null}
   </button>
   <Star card={c}/>
   <button type="button" className={c.kind+'-card-body'} {...open}>
    {c.kind==='deity'&&<span className="deity-faith">{c.row.faithGroup}</span>}
-   {c.kind==='trap'&&<span className="trap-cat">{c.row.categoryLabel}</span>}
    <h3>{c.row.name}</h3>
    {c.kind==='cond'?<div className="cond-chips">{c.row.chips.map((s,i)=><span className="cond-chip" key={i}>{s}</span>)}</div>:
-    c.kind==='deity'?<><span className="deity-epithet">{c.row.epithets}</span>{!!c.row.relSummary?.length&&<div className="deity-rel-mini">{c.row.relSummary.map(b=><span key={b.kind} className={'is-'+b.kind}>{b.icon} {b.count}</span>)}</div>}</>:
-    c.kind==='trap'?<p className="trap-summary">{c.row.summary}</p>:null}
+    c.kind==='deity'?<><span className="deity-epithet">{c.row.epithets}</span>{!!c.row.relSummary?.length&&<div className="deity-rel-mini">{c.row.relSummary.map(b=><span key={b.kind} className={'is-'+b.kind}>{b.icon} {b.count}</span>)}</div>}</>:null}
    <Note text={c.position?.note}/>
   </button>
  </>
 }
 function Tile({card:c}:{card:Card}){
- const art=c.kind==='cond'||c.kind==='deity'||c.kind==='monster'||(c.kind==='trap'&&!!c.row.url)
+ const art=c.kind==='cond'||c.kind==='deity'||c.kind==='monster'
  return <article className={(art?c.kind+'-card':'card')+(c.position?.pinned?' is-pinned':'')} data-kind={c.kind} data-key={c.itemKey}>
   {c.kind==='missing'?<><div className="card-head"><strong>{tr('Карточка недоступна','Unavailable card')}</strong><Star card={c}/></div>
-   <small>{c.itemKey}</small><p className="note-text">{c.position?.note}</p></>:art?<PictureCard card={c as Extract<Card,{kind:'cond'|'deity'|'monster'|'trap'}>}/>:<TextCard card={c as Extract<Card,{kind:'record'|'equip'|'trap'|'custom'}>}/>}
+   <small>{c.itemKey}</small><p className="note-text">{c.position?.note}</p></>:art?<PictureCard card={c as Extract<Card,{kind:'cond'|'deity'|'monster'}>}/>:<TextCard card={c as Extract<Card,{kind:'record'|'equip'|'custom'}>}/>}
   <PositionBar card={c}/>
  </article>
 }
 function Empty({section,filtered}:{section:Section;filtered?:boolean}){
- if(section==='conditions'||section==='deities'||section==='traps'||section==='monsters'){
-  const msg=section==='conditions'?'Состояния не найдены':section==='deities'?'Божества не найдены':section==='traps'?'Ловушки не найдены':'Монстры не найдены'
+ if(section==='conditions'||section==='deities'||section==='monsters'){
+  const msg=section==='conditions'?'Состояния не найдены':section==='deities'?'Божества не найдены':'Монстры не найдены'
   return <div className="empty-box"><h3>{tr(msg)}</h3></div>
  }
  if(section==='favorites')return <div className="empty-box"><h3>{tr(filtered?'Ничего не найдено':'Список пока пуст')}</h3>

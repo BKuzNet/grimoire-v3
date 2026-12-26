@@ -1,7 +1,7 @@
-import { TRAP_LETHALITY_LABEL, esc, groupOf } from './constants'
+import { esc, groupOf } from './constants'
 import { edgesForDeity, renderDeityDossierRelationsHTML } from './deityRelations'
 import { formatEquipmentParagraphs, isEquipmentTextRedundant } from './equipmentUtils'
-import { animateConditionHero, animateDeityFlip, animateDetailSlide, animateLightboxFlyIn, animateTrapPulse } from './motion'
+import { animateConditionHero, animateDeityFlip, animateDetailSlide, animateLightboxFlyIn } from './motion'
 import type { ReaderContext } from './readerContext'
 
 export function noteSectionHTML(ctx: ReaderContext, itemKey: string): string {
@@ -74,7 +74,7 @@ export async function openDetail(
   ctx.currentDetail = { kind, id }
   ctx.recordRecent(kind, id)
 
-  const starrable = ['record', 'equip', 'cond', 'deity', 'trap'].includes(kind)
+  const starrable = ['record', 'equip', 'cond', 'deity'].includes(kind)
   const comparable = starrable || kind === 'custom'
   const itemKey = comparable ? `${kind}:${id}` : ''
   $('detailBackBtn').hidden = !ctx.dialogStack.length
@@ -228,36 +228,6 @@ export async function openDetail(
      ${rels.length ? `<div id="deityTabRelations" class="deity-tab-rels" hidden>${relCardsHtml}</div>` : ''}
      ${noteSectionHTML(ctx, itemKey)}
      <div class="detail-source"><strong>Источники:</strong> ${esc(d.sourcePages)}<br><strong>Иллюстрация:</strong> ${esc(d.artNote)} (художественная визуализация для карт, не официальный арт).</div>`
-  } else if (kind === 'trap') {
-    const t = ctx.trapById.get(id)
-    if (!t) return
-    const lethLabel = TRAP_LETHALITY_LABEL[t.lethality] || t.lethality
-    crumb = t.categoryLabel || 'Ловушка'
-    const trapImg = t.img ? ctx.assetUrl(t.img) : ''
-    const trapHead = trapImg
-      ? `<div class="detail-hero is-cond">
-          <button type="button" class="detail-art-btn is-cond" data-lightbox-img="${trapImg}" data-lightbox-title="${esc(t.name)}" data-lightbox-note="${esc(t.categoryLabel)} · ${esc(t.source || reader.info.name)}${t.bookPage ? ', с. ' + t.bookPage : ''}">
-           <img src="${trapImg}" alt="${esc(t.name)}">
-          </button>
-          <div>
-           <div class="eyebrow">${esc(crumb)}</div>
-           <h2 id="detailTitle">${esc(t.name)}</h2>
-           <div style="margin:6px 0 8px"><span class="lethality-pill is-${esc(t.lethality)}">${esc(lethLabel)}</span></div>
-           ${multiListBtn ? `<div class="detail-actions" style="margin:6px 0">${multiListBtn}</div>` : ''}
-          </div>
-         </div>`
-      : `<div class="eyebrow">${esc(crumb)}</div>
-         <h2 id="detailTitle">${esc(t.name)}</h2>
-         ${multiListBtn ? `<div class="detail-actions">${multiListBtn}</div>` : ''}`
-    html = `${trapHead}
-     <dl class="facts">
-      <div class="fact"><dt>Категория</dt><dd>${esc(t.categoryLabel)}</dd></div>
-      <div class="fact"><dt>Опасность</dt><dd><span class="lethality-pill is-${esc(t.lethality)}">${esc(lethLabel)}</span></dd></div>
-      <div class="fact wide"><dt>Кратко</dt><dd>${ctx.richText(t.summary)}</dd></div>
-     </dl>
-     <div class="detail-prose"><p>${ctx.richText(t.text)}</p></div>
-     ${noteSectionHTML(ctx, itemKey)}
-     <div class="detail-source"><strong>Источник:</strong> ${esc(t.source || reader.info.name)} · с. ${esc(t.bookPage || t.page || '')}</div>`
   } else if (kind === 'eqrule') {
     const r = data.equipmentRules[id]
     if (!r) return
@@ -303,10 +273,6 @@ export async function openDetail(
   if (slideDir) animateDetailSlide($('detailBody'), slideDir)
   else if (wasOpen && pushHistory) animateDetailSlide($('detailBody'), 'in')
   if (kind === 'cond') animateConditionHero($('detailBody'))
-  if (kind === 'trap') {
-    const t = ctx.trapById.get(id)
-    if (t) animateTrapPulse($('detailDialog'), t.lethality)
-  }
   ctx.updateCompareUI()
 }
 
