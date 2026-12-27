@@ -77,7 +77,7 @@ export async function openReader(){
  ref.traps=ref.traps||[]
  ref.monsters=ref.monsters||[]
  const media:Record<string,string>={}
- await Promise.all([...ref.conditions,...ref.deities,...ref.monsters,...ref.traps.filter((t:any)=>t.img),{img:'borderlands_map'}].map(async c=>{
+ await Promise.all([...ref.conditions,...ref.deities,...ref.monsters,...ref.traps.filter((t:any)=>t.img),...(ref.borderlandsGuide||[]).filter((g:any)=>g.img),{img:'borderlands_map'}].map(async c=>{
    const b=await read('media',gen+'/'+c.img);if(b)media[c.img]=URL.createObjectURL(b)
  }))
  let native:Awaited<ReturnType<typeof mobile>>

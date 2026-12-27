@@ -1,6 +1,6 @@
 import { fold } from './db'
 import { esc } from './constants'
-import { areaTemplatesSVG, combatDiagramSVG } from './diagrams'
+import { areaTemplatesSVG, combatDiagramSVG, guideDiagramSVG } from './diagrams'
 import { DEITY_EDGES, renderPantheonPairsModalHTML } from './deityRelations'
 import { fitQuickRow } from './uiHelpers'
 import type { ReaderContext } from './readerContext'
@@ -92,6 +92,7 @@ export function renderCombat(ctx: ReaderContext): void {
   const navItems: [string, string][] = [
     ['boon-calc', 'Броски'],
     [data.combatCards[0]?.id || 'combat-turn', 'Бой'],
+    ['combat-dnd-traps', 'Ловушки D&D'],
     ['rule-rest-dying', 'Отдых и смерть'],
     ['rule-light-senses', 'Свет и чувства'],
     ['rule-hazards', 'Опасности'],
@@ -208,8 +209,53 @@ export function renderCombat(ctx: ReaderContext): void {
   updateBoonUI(ctx)
 }
 
+const GUIDE_MAP_LINKS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/Четыр(?:е Башни|ёх Башен|ёх Башнях|ьмя Башнями)/gu, 'chetyre-bashni'],
+  [/Убежищ(?:е|а|у|ем)|Азилум(?:а|у|е)?/gu, 'azilum'],
+  [/Истпорт(?:а|у|е)?/gu, 'eastport'],
+  [/Вестпорт(?:а|у|е)?/gu, 'westport'],
+  [/Морск(?:ая Крепость|ой Крепости|ую Крепость)/gu, 'morskaya-krepost'],
+  [/Эджвуд(?:а|у|е)?/gu, 'edgewood'],
+  [/Нов(?:ый город|ого города|ом городе)/gu, 'novy-gorod'],
+  [/Девят(?:ь Долин|и Долин(?:ах)?)/gu, 'devyat-dolin'],
+  [/Солён(?:ые равнины|ых равнин(?:ах)?)/gu, 'solenye-ravniny'],
+  [/Солончаков(?:ые пустоши|ых пустош(?:ей|ах))/gu, 'solonchak'],
+  [/Сторожев(?:ой лес|ого леса|ом лесу)/gu, 'storozhevoy-les'],
+  [/Лес(?:а|у)? Аттеркопов/gu, 'les-atterkopov'],
+  [/Дик(?:ие земли|их землях|их земель)/gu, 'dikie-zemli'],
+  [/Вивернов(?:ый лес|ого леса|ом лесу)/gu, 'vivernovy-les'],
+  [/Долин(?:а|ы|е) Скорби/gu, 'dolina-skorbi'],
+  [/Драконь(?:и Зубы|их Зубов|их Зубах)/gu, 'gory-drakonyi-zuby'],
+  [/Внутренн(?:ее море|его моря|ем море)/gu, 'vnutrennee-more'],
+  [/Пристанищ(?:е|а|у)/gu, 'pristanische'],
+  [/Озер(?:о|а|е) Изобилия/gu, 'ozero-izobiliya'],
+  [/Монастыр(?:ь|е|я) Кулака дракона/gu, 'monastyr-kulaka'],
+  [/(?:Великие )?[Дд]жунгл(?:и|ях|ей) За/gu, 'dzhungli-za']
+]
+
+function linkifyMapPlaces(html: string): string {
+  // Transform only plain text segments outside existing HTML tags (deity/condition buttons stay untouched)
+  const parts = html.split(/(<[^>]+>)/g)
+  let inButton = 0
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i]
+    if (part.startsWith('<')) {
+      if (/^<button\b/i.test(part)) inButton++
+      else if (/^<\/button>/i.test(part)) inButton = Math.max(0, inButton - 1)
+      continue
+    }
+    if (inButton > 0 || !part) continue
+    let chunk = part
+    for (const [re, locId] of GUIDE_MAP_LINKS) {
+      chunk = chunk.replace(re, m => `<button type="button" class="map-jump-link" data-jump-map-loc="${locId}" title="Показать на карте">${m}</button>`)
+    }
+    parts[i] = chunk
+  }
+  return parts.join('')
+}
+
 export function renderGuide(ctx: ReaderContext): void {
-  const { $, state, borderlandsGuide, guideSearch, richDeityRelations } = ctx
+  const { $, state, borderlandsGuide, guideSearch, richDeityRelations, data, assetUrl } = ctx
   const q = fold(state.refFilters.guideSearch)
   const words = q ? q.split(' ').filter(Boolean) : []
   if ($('guideSearch').value !== state.refFilters.guideSearch) $('guideSearch').value = state.refFilters.guideSearch
@@ -219,15 +265,41 @@ export function renderGuide(ctx: ReaderContext): void {
     $('guideStack').innerHTML = '<div class="empty-box"><h3>По запросу в путеводителе ничего не найдено</h3></div>'
     return
   }
-  $('guideStack').innerHTML = rows.map(g => `
+  const deityByName = new Map<string, any>((data.deities || []).map((d: any) => [String(d.name || '').toLowerCase(), d]))
+  $('guideStack').innerHTML = rows.map(g => {
+    const banner = g.img && assetUrl(g.img)
+      ? `<div class="guide-banner"><img src="${assetUrl(g.img)}" alt="${esc(g.title)}" decoding="async"></div>`
+      : ''
+    const diagram = g.diagram ? `<div class="ref-diagram">${guideDiagramSVG(g.diagram)}</div>` : ''
+    const isCults = g.id === 'guide-cults'
+    const itemsHtml = g.items.map(([h, body]: [string, string]) => {
+      if (isCults) {
+        const d = deityByName.get(h.toLowerCase())
+        if (d) {
+          const portrait = assetUrl(d.img)
+          return `<div class="ref-item cult-row">
+            <button type="button" class="cult-medallion" data-open-kind="deity" data-open-id="${esc(d.id)}" aria-label="Открыть божество: ${esc(d.name)}">${portrait ? `<img src="${portrait}" alt="${esc(d.name)}" loading="lazy" decoding="async">` : ''}</button>
+            <div class="cult-row-text">
+              <button type="button" class="cult-name-btn" data-open-kind="deity" data-open-id="${esc(d.id)}">${esc(h)}</button>
+              <div>${linkifyMapPlaces(richDeityRelations(body, d.id, true))}</div>
+            </div>
+          </div>`
+        }
+      }
+      return `<div class="ref-item"><strong>${esc(h)}</strong>${linkifyMapPlaces(richDeityRelations(body, '', true))}</div>`
+    }).join('')
+    return `
    <article class="ref-card" id="${g.id}">
+    ${banner}
     <h3>${esc(g.title)}</h3>
     <p class="ref-card-sub">${esc(g.subtitle)}</p>
+    ${diagram}
     <div class="ref-list ref-card-body">
-     ${g.items.map(([h, body]: [string, string]) => `<div class="ref-item"><strong>${esc(h)}</strong>${richDeityRelations(body, '', true)}</div>`).join('')}
+     ${itemsHtml}
     </div>
     <p class="tiny muted" style="margin:10px 0 0">${esc(g.source)}</p>
-   </article>`).join('')
+   </article>`
+  }).join('')
 }
 
 export function syncMapViewportLock(ctx: ReaderContext): void {

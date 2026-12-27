@@ -601,6 +601,18 @@ function bindDocumentClicks(ctx: ReaderContext): void {
       }
       return
     }
+    const mapJump = target.closest<HTMLElement>('[data-jump-map-loc]')
+    if (mapJump) {
+      const locId = mapJump.dataset.jumpMapLoc || ''
+      if (locId) {
+        ctx.state.refTab = 'map'
+        ctx.mapViewMode = 'map'
+        ctx.save()
+        ctx.switchTab('reference')
+        requestAnimationFrame(() => requestAnimationFrame(() => ctx.selectMapLocation(locId, true, true)))
+      }
+      return
+    }
     const deityTab = target.closest<HTMLElement>('[data-deity-tab]')
     if (deityTab) {
       const isRel = deityTab.dataset.deityTab === 'relations'

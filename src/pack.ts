@@ -8,8 +8,8 @@ export type Pack={info:Manifest,collections:Record<string,{ref:any,records:any[]
 const words=z.array(z.string())
 const entity=z.looseObject({id,name:z.string().trim().min(1),page:z.number().int().optional()})
 const ability=entity.extend({kind:z.string(),textCardFile:z.string().optional(),textCardPage:z.number().int().optional(),maxUses:z.number().int().nullish(),action:z.string().optional(),uses:z.string().optional(),area:z.string().optional(),range:z.string().optional(),tradition:z.string().optional(),path:z.string().optional(),rank:z.string().optional(),ancestry:z.string().optional(),source:z.string().optional(),paragraphs:words,tags:words.optional(),actions:words.optional(),aliases:words.nullish(),parentId:id.nullish(),minimumLevel:z.number().int().nullish(),readingParagraphs:words.nullish(),loreParagraphs:words.nullish()})
-const art=z.string().regex(/^(conditions|deities|monsters|traps)\/[a-zA-Z0-9_-]+$/)
-const cards=z.array(z.looseObject({id,title:z.string(),items:z.array(z.tuple([z.string(),z.string()]))}))
+const art=z.string().regex(/^(conditions|deities|monsters|traps|guide)\/[a-zA-Z0-9_-]+$/)
+const cards=z.array(z.looseObject({id,title:z.string(),img:art.optional(),items:z.array(z.tuple([z.string(),z.string()]))}))
 const refSchema=z.looseObject({
  deityAliases:z.array(z.object({term:z.string().min(1).max(120),id})).max(3000).optional(),
  equipment:z.array(entity.extend({category:z.string(),text:z.string()})),equipmentFull:z.record(id,z.looseObject({paragraphs:words,rules:words.optional()})),
@@ -32,13 +32,13 @@ export async function unpack(buffer:ArrayBuffer):Promise<Pack>{
  if(entries.length>1024)throw Error('Too many entries')
  for(const entry of entries){
   const size=(entry as any)._data.uncompressedSize
-  if(entry.dir||entry.unsafeOriginalName!==entry.name||!Number.isSafeInteger(size)||size<0||(remaining-=size)<0||! /^(manifest\.json|(ru|en)\/(reference\.json|records\.jsonl)|media\/((conditions|deities|monsters|traps)\/[a-zA-Z0-9_-]+|borderlands_map)\.webp)$/.test(entry.name))throw Error('Invalid entry')
+  if(entry.dir||entry.unsafeOriginalName!==entry.name||!Number.isSafeInteger(size)||size<0||(remaining-=size)<0||! /^(manifest\.json|(ru|en)\/(reference\.json|records\.jsonl)|media\/((conditions|deities|monsters|traps|guide)\/[a-zA-Z0-9_-]+|borderlands_map)\.webp)$/.test(entry.name))throw Error('Invalid entry')
  }
  const manifestFile=zip.file('manifest.json')
  if(!manifestFile)throw Error('manifest.json')
  if((manifestFile as any)._data.uncompressedSize>262144)throw Error('Manifest size')
  const info=manifest.parse(JSON.parse(await manifestFile.async('string')))
- if(!info.locales.includes(info.defaultLocale)||new Set(info.locales).size!==info.locales.length||versionValue(info.minAppVersion)>versionValue('3.7.0'))throw Error('Incompatible pack')
+ if(!info.locales.includes(info.defaultLocale)||new Set(info.locales).size!==info.locales.length||versionValue(info.minAppVersion)>versionValue('3.9.0'))throw Error('Incompatible pack')
  const checked=async(name:string)=>{
    const f=zip.file(name);if(!f)throw Error(name)
    const bytes=await f.async('arraybuffer')
@@ -73,7 +73,7 @@ export async function unpack(buffer:ArrayBuffer):Promise<Pack>{
    if(records.length>30000||ref.conditions.length>200||ref.deities.length>500||ref.traps.length>500||ref.monsters.length>2000)throw Error('Pack size')
    if(records.some(r=>r.parentId&&!keys.has(r.parentId))||ref.equipment.some(e=>!ref.equipmentFull[e.id])||ref.wildMagic.rows.some((r,i)=>r.roll!==i+1))throw Error('Broken links')
    for(const c of ref.conditions)if(!safeSvg.test(c.svg)||!conditionPattern.test(c.pattern))throw Error('Icon or term: '+c.id)
-   for(const c of [...ref.conditions,...ref.deities,...ref.monsters,...ref.traps.filter(t=>t.img)])if(!media[c.img!])throw Error(c.img)
+   for(const c of [...ref.conditions,...ref.deities,...ref.monsters,...ref.traps.filter(t=>t.img),...ref.borderlandsGuide.filter(g=>g.img)])if(!media[c.img!])throw Error(c.img)
    const identity=JSON.stringify([records,ref.equipment,ref.conditions,ref.deities,ref.traps,ref.monsters].map(ar=>ar.map(x=>x.id).sort()))
    if(ids&&ids!==identity)throw Error('Locale IDs')
    ids=identity;collections[lang]={records,ref}

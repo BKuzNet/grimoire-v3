@@ -1,7 +1,8 @@
 // Legacy controls retain their canonical filter values. Translate presentation only.
 const pairs=`Гримуар|Grimoire
 Гримуар Странного Волшебника|Grimoire of the Weird Wizard
-Гримуар Странного Волшебника 3.8.2|Grimoire of the Weird Wizard 3.8.2
+Гримуар Странного Волшебника 3.9.0|Grimoire of the Weird Wizard 3.9.0
+Ловушки D&D|D&D traps
 Мир|World
 Связи пантеона (59)|Pantheon relations (59)
 Связи и вражда пантеона|Pantheon relations & feuds

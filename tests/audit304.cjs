@@ -15,7 +15,7 @@ const JSZip = require('jszip')
   const mrById = new Map(ref.magicRules.map(m => [m.id, m]))
 
   // 1. Pack version 1.3.0+
-  assert.match(manifest.version, /^1\.[3-9]\.\d+$/)
+  assert.match(manifest.version, /^1\.(?:[3-9]|[1-9]\d+)\.\d+$/)
 
   // 2. Unified Equipment Rarities (no split «Экзотич.» / «По источнику»)
   const rarities = new Set(ref.equipment.map(e => e.rarity))
@@ -82,7 +82,7 @@ const JSZip = require('jszip')
     await p.waitForSelector('html[data-ready]')
 
     await p.click('#infoBtn')
-    assert.match(await p.innerText('#packChoice'), /1\.[3-9]\.\d+/, 'Auto-upgraded pack to 1.3.0')
+    assert.match(await p.innerText('#packChoice'), /1\.(?:[3-9]|[1-9]\d+)\.\d+/, 'Auto-upgraded pack to 1.3.0')
     await p.locator('#infoDialog [data-close="infoDialog"]').click()
 
     // Verify favorite survived and formatted table shows

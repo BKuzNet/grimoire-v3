@@ -555,7 +555,7 @@ function InfoDialog({packages}:{packages:React.ReactNode}) {
  <div className="dialog-content form-stack">
   <div>
    <div className="eyebrow">Офлайн-справочник игрока</div>
-   <h2 style={{"marginBottom": "6px"}}>Гримуар Странного Волшебника 3.8.2</h2>
+   <h2 style={{"marginBottom": "6px"}}>Гримуар Странного Волшебника 3.9.0</h2>
    <p id="aboutCoverage" className="tiny muted" style={{"margin": "0"}}></p>
   </div>
   {packages}

@@ -73,7 +73,7 @@ export function boot(reader: Reader): void {
       : 'Ошибка чтения или сохранения. Сделайте резервную копию и перезагрузите приложение.'
   }
 
-  const { resetMapView, initMapViewer } = createMapViewer($, () => assetUrl('borderlands_map'))
+  const { resetMapView, initMapViewer, selectLocation: selectMapLocation } = createMapViewer($, () => assetUrl('borderlands_map'))
   const renderEffects = makeEffects($('effectFilters'))
   const grids = {
     record: makeGrid($('catGrid'), 'catalog'),
@@ -184,6 +184,7 @@ export function boot(reader: Reader): void {
     grids,
     resetMapView,
     initMapViewer,
+    selectMapLocation,
     catLimit: 48,
     monsterLimit: 48,
     tabScrolls: { catalog: 0, equipment: 0, reference: 0, favorites: 0 },

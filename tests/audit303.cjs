@@ -15,7 +15,7 @@ const JSZip = require('jszip')
   const scById = new Map(ref.survivalCards.map(s => [s.id, s]))
 
   // 1. Pack manifest & counts
-  assert.match(manifest.version, /^1\.[2-9]\.\d+$/)
+  assert.match(manifest.version, /^1\.(?:[2-9]|[1-9]\d+)\.\d+$/)
   assert.equal(records.length, 2300)
   assert.equal(ref.equipment.length, 376)
   assert.equal(ref.survivalCards.length, 45)
@@ -126,7 +126,7 @@ const JSZip = require('jszip')
 
     // Verify pack auto-upgraded beyond 1.1.0
     await p.click('#infoBtn')
-    assert.match(await p.innerText('#packChoice'), /1\.[2-9]\.\d+/, 'Auto-upgraded pack from 1.1.0')
+    assert.match(await p.innerText('#packChoice'), /1\.(?:[2-9]|[1-9]\d+)\.\d+/, 'Auto-upgraded pack from 1.1.0')
     await p.locator('#infoDialog [data-close="infoDialog"]').click()
 
     // Verify favorite, pin, and note survived AND content is fixed!

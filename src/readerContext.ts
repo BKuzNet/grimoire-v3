@@ -121,6 +121,7 @@ export interface ReaderContext {
   grids: ReaderGrids
   resetMapView: () => void
   initMapViewer: () => void
+  selectMapLocation: (id: string, openSheet?: boolean, autoFocus?: boolean) => void
 
   // Runtime UI state (not persisted)
   catLimit: number
