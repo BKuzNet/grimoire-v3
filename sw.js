@@ -1,0 +1,4 @@
+const key='grimoire-'+ "d620d4a3f720b246",urls=["./app.css","./app.js","./icon-192.png","./icon-512.png","./index.html","./manifest.webmanifest"];
+self.oninstall=e=>{self.skipWaiting();e.waitUntil(caches.open(key).then(c=>c.addAll(urls)))}
+self.onactivate=e=>e.waitUntil(Promise.all([self.clients.claim(),caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('grimoire-')&&k!==key).map(k=>caches.delete(k))))]))
+self.onfetch=e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(caches.open(key).then(async c=>(await c.match(e.request.mode==='navigate'?'./index.html':e.request))||fetch(e.request)))}
