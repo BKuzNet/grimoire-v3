@@ -2,7 +2,9 @@ import { esc } from './constants'
 import {
   CAMPAIGN_CHECKPOINTS,
   CAMPAIGN_ROUTE_DONE_PATH,
+  CAMPAIGN_ROUTE_FARM_PATH,
   CAMPAIGN_ROUTE_GOAL_PATH,
+  CAMPAIGN_ROUTE_TOMB_PATH,
   MAP_LOCATIONS,
   MAP_VIEWBOX_H,
   MAP_VIEWBOX_W,
@@ -239,23 +241,73 @@ export function createMapViewer(
         `<ellipse class="map-zone" data-map-loc="${esc(loc.id)}" cx="${loc.cx}" cy="${loc.cy}" rx="${loc.rx}" ry="${loc.ry}" role="button" aria-label="${esc(loc.name)}"><title>${esc(loc.name)}</title></ellipse>`
       ).join('')
       const cpsHtml = CAMPAIGN_CHECKPOINTS.map(cp => {
-        const isCurrent = cp.status === 'current'
-        const lblY = cp.labelPos === 'top' ? cp.cy - 9.5 : cp.cy + 14.5
-        // Cartographic compass-diamond marker (done) and crimson wax star-diamond (current)
-        const markerShape = isCurrent
-          ? `<circle class="map-cp-pulse" cx="${cp.cx}" cy="${cp.cy}" r="8.2"/>
-             <path class="map-cp-shape" d="M ${cp.cx} ${cp.cy - 6.8} L ${cp.cx + 2.2} ${cp.cy - 2.2} L ${cp.cx + 6.8} ${cp.cy} L ${cp.cx + 2.2} ${cp.cy + 2.2} L ${cp.cx} ${cp.cy + 6.8} L ${cp.cx - 2.2} ${cp.cy + 2.2} L ${cp.cx - 6.8} ${cp.cy} L ${cp.cx - 2.2} ${cp.cy - 2.2} Z"/>
-             <circle class="map-cp-core" cx="${cp.cx}" cy="${cp.cy}" r="1.7"/>`
-          : `<polygon class="map-cp-shape" points="${cp.cx},${cp.cy - 5.4} ${cp.cx + 5.4},${cp.cy} ${cp.cx},${cp.cy + 5.4} ${cp.cx - 5.4},${cp.cy}"/>
-             <circle class="map-cp-core" cx="${cp.cx}" cy="${cp.cy}" r="1.4"/>`
+        const lblY = cp.labelPos === 'top' ? cp.cy - 11.2 : cp.cy + 14.8
+        const lblX = cp.cx + (cp.labelDx || 0)
+        // Hand-drawn ink & parchment watercolor map icons matching the original Borderlands cartography
+        let markerArt = ''
+        if (cp.icon === 'inn') {
+          // «Привал Путника»: fortified palisade inn with tavern roof, side stable, chimney smoke, tiny crimson pennant
+          markerArt = `<g class="map-cp-art" transform="translate(${cp.cx}, ${cp.cy})">
+              <circle class="map-cp-pulse" cx="0" cy="0" r="10.2"/>
+              <ellipse class="map-cp-ground" cx="0" cy="5.4" rx="11.0" ry="4.2"/>
+              <path class="map-cp-palisade" d="M -9.0 3.0 L -9.0 -1.2 L -7.2 -2.1 L -7.2 3.6 M -5.4 4.0 L -5.4 -1.5 L -3.7 -2.3 L -3.7 4.2 M 3.7 4.2 L 3.7 -2.3 L 5.4 -1.5 L 5.4 4.0 M 7.2 3.6 L 7.2 -2.1 L 9.0 -1.2 L 9.0 3.0"/>
+              <path class="map-cp-wall" d="M -6.0 3.5 L -6.0 -2.5 L 2.2 -2.5 L 2.2 3.5 Z"/>
+              <path class="map-cp-wall-alt" d="M 2.2 3.5 L 2.2 -0.6 L 6.4 -0.6 L 6.4 3.5 Z"/>
+              <path class="map-cp-roof" d="M -7.4 -2.1 L -1.9 -7.0 L 3.6 -2.1 Z"/>
+              <path class="map-cp-roof-alt" d="M 1.4 -0.4 L 4.3 -3.3 L 7.4 -0.4 Z"/>
+              <rect class="map-cp-door" x="-1.5" y="0.9" width="2.3" height="2.6" rx="0.5"/>
+              <path class="map-cp-smoke" d="M 0.8 -6.2 C 1.8 -7.6, 0.3 -8.6, 1.5 -10.0"/>
+              <path class="map-cp-flagpole" d="M -1.9 -7.0 L -1.9 -11.2"/>
+              <path class="map-cp-pennant" d="M -1.9 -11.2 L 2.6 -9.8 L -1.9 -8.4 Z"/>
+              <path class="map-cp-gate" d="M -9.2 3.3 Q -5.6 5.0 -2.5 4.6 M 2.5 4.6 Q 5.6 5.0 9.2 3.3"/>
+             </g>`
+        } else if (cp.icon === 'village') {
+          // Деревня Новоселье: small cluster of rustic timber cottages with steep roofs, chimney smoke & trees
+          markerArt = `<g class="map-cp-art" transform="translate(${cp.cx}, ${cp.cy})">
+              <ellipse class="map-cp-ground" cx="0" cy="4.6" rx="10.2" ry="3.6"/>
+              <path class="map-cp-wall-alt" d="M -7.6 3.0 L -7.6 -0.6 L -3.2 -0.6 L -3.2 3.0 Z"/>
+              <path class="map-cp-roof-alt" d="M -8.6 -0.4 L -5.4 -3.9 L -2.2 -0.4 Z"/>
+              <path class="map-cp-wall" d="M -2.8 3.6 L -2.8 -1.8 L 3.3 -1.8 L 3.3 3.6 Z"/>
+              <path class="map-cp-roof" d="M -3.9 -1.5 L 0.3 -6.0 L 4.5 -1.5 Z"/>
+              <rect class="map-cp-door" x="-0.7" y="1.0" width="1.9" height="2.6" rx="0.4"/>
+              <path class="map-cp-wall-alt" d="M 3.5 2.9 L 3.5 0.0 L 7.2 0.0 L 7.2 2.9 Z"/>
+              <path class="map-cp-roof-alt" d="M 2.7 0.2 L 5.4 -2.7 L 8.0 0.2 Z"/>
+              <path class="map-cp-smoke" d="M 1.9 -5.0 C 2.8 -6.3, 1.7 -7.2, 2.7 -8.4"/>
+              <circle class="map-cp-tree" cx="-9.0" cy="1.5" r="1.8"/>
+              <circle class="map-cp-tree" cx="8.6" cy="1.7" r="1.6"/>
+             </g>`
+        } else if (cp.icon === 'farm') {
+          // Зелёные холмы (Ферма Гаса): rolling hill contours + timber barn + pasture fence
+          markerArt = `<g class="map-cp-art" transform="translate(${cp.cx}, ${cp.cy})">
+              <path class="map-cp-hill" d="M -10.5 4.2 Q -4.5 -1.5 1.8 4.2 M -2.2 4.5 Q 4.5 -0.8 10.4 4.5"/>
+              <path class="map-cp-wall" d="M -4.4 3.4 L -4.4 -1.0 L 1.6 -1.0 L 1.6 3.4 Z"/>
+              <path class="map-cp-roof" d="M -5.4 -0.8 L -1.4 -4.4 L 2.6 -0.8 Z"/>
+              <rect class="map-cp-door" x="-2.1" y="1.1" width="1.7" height="2.3" rx="0.3"/>
+              <path class="map-cp-palisade" d="M 2.6 3.4 L 8.2 3.4 M 3.8 1.9 L 3.8 4.0 M 6.0 1.9 L 6.0 4.0 M 8.0 1.9 L 8.0 4.0"/>
+             </g>`
+        } else {
+          // Гробница Пирама Пика: ancient stone barrow & dark arched portal in foothills
+          markerArt = `<g class="map-cp-art" transform="translate(${cp.cx}, ${cp.cy})">
+              <path class="map-cp-barrow" d="M -9.2 4.0 Q -5.5 -5.2 0 -5.6 Q 5.5 -5.2 9.2 4.0 Z"/>
+              <path class="map-cp-stone" d="M -4.0 4.0 L -4.0 -1.2 Q 0 -4.4 4.0 -1.2 L 4.0 4.0 Z"/>
+              <path class="map-cp-door" d="M -2.2 4.0 L -2.2 -0.3 Q 0 -2.4 2.2 -0.3 L 2.2 4.0 Z"/>
+              <path class="map-cp-palisade" d="M -7.6 1.4 L -5.6 0.4 M 5.6 0.4 L 7.6 1.4 M -1.6 -5.4 L 0 -7.6 L 1.6 -5.4"/>
+             </g>`
+        }
         return `<g class="map-cp is-${cp.status}" data-map-cp="${esc(cp.id)}" role="button" aria-label="${esc(cp.name)}">
           <title>${esc(cp.name)} · ${esc(cp.statusLabel)}</title>
-          ${markerShape}
-          <text class="map-cp-lbl" x="${cp.cx}" y="${lblY.toFixed(1)}" text-anchor="middle">${esc(cp.shortLabel)}</text>
+          ${markerArt}
+          <text class="map-cp-lbl" x="${lblX.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="middle">${esc(cp.shortLabel.toUpperCase())}</text>
         </g>`
       }).join('')
       svg.innerHTML = zonesHtml + `<g class="map-journey-layer" id="mapJourneyLayer">
+        <path class="map-route-goal-halo" d="${CAMPAIGN_ROUTE_GOAL_PATH}"/>
         <path class="map-route-goal" d="${CAMPAIGN_ROUTE_GOAL_PATH}"/>
+        <path class="map-route-arrow" d="M 529.5 473.2 L 523.5 476.1 L 530.2 477.7"/>
+        <path class="map-route-goal-halo" d="${CAMPAIGN_ROUTE_TOMB_PATH}"/>
+        <path class="map-route-tomb" d="${CAMPAIGN_ROUTE_TOMB_PATH}"/>
+        <path class="map-route-glow" d="${CAMPAIGN_ROUTE_FARM_PATH}"/>
+        <path class="map-route-farm" d="${CAMPAIGN_ROUTE_FARM_PATH}"/>
         <path class="map-route-glow" d="${CAMPAIGN_ROUTE_DONE_PATH}"/>
         <path class="map-route-done" d="${CAMPAIGN_ROUTE_DONE_PATH}"/>
         ${cpsHtml}

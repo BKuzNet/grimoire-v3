@@ -394,34 +394,51 @@ body.mast-hidden .mast{transform:translateY(-102%)}
  0%,100%{stroke-opacity:1;fill-opacity:.32}
  50%{stroke-opacity:.7;fill-opacity:.52}
 }
-/* Campaign Journey Layer (Subtle Cartographic Markers & Ink Trail) */
+/* Campaign Journey Layer (Hand-Drawn Ink Settlements & Traveler Trail matching Borderlands Map) */
 .map-hotspots.hide-journey .map-journey-layer{display:none}
-.map-route-glow{fill:none;stroke:#f4e6ca99;stroke-width:2.3;stroke-linecap:round;vector-effect:non-scaling-stroke}
-.map-route-done{fill:none;stroke:#8c2d23;stroke-width:1.25;stroke-linecap:round;stroke-dasharray:2.8 3.4;opacity:.88;vector-effect:non-scaling-stroke}
-.map-route-goal{fill:none;stroke:#4f3a26;stroke-width:1.0;stroke-linecap:round;stroke-dasharray:1.4 4.2;opacity:.52;vector-effect:non-scaling-stroke}
-.map-cp.is-done .map-cp-shape{fill:#3b5a47;stroke:#f5ead3;stroke-width:1.15;filter:drop-shadow(0 1px 1.5px #1a120a77)}
-.map-cp.is-done .map-cp-core{fill:#f5ead3}
-.map-cp.is-current .map-cp-shape{fill:#9e2a24;stroke:#f8e6bd;stroke-width:1.15;filter:drop-shadow(0 1px 2px #1a120a88)}
-.map-cp.is-current .map-cp-core{fill:#fff5d9}
-.map-cp-pulse{fill:none;stroke:#9e2a24;stroke-width:1.05;transform-box:fill-box;transform-origin:center;animation:mapCpPulse 2.4s ease-out infinite}
+.map-route-glow{fill:none;stroke:#f3e4c3b8;stroke-width:2.4;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.map-route-done{fill:none;stroke:#4f2e18;stroke-width:1.35;stroke-linecap:round;stroke-dasharray:3.2 2.8 1.2 2.8;opacity:.9;vector-effect:non-scaling-stroke}
+.map-route-farm{fill:none;stroke:#6e4722;stroke-width:1.15;stroke-linecap:round;stroke-dasharray:2.4 2.8;opacity:.82;vector-effect:non-scaling-stroke}
+.map-route-tomb{fill:none;stroke:#7b2d24;stroke-width:1.1;stroke-linecap:round;stroke-dasharray:2.0 3.2;opacity:.78;vector-effect:non-scaling-stroke}
+.map-route-goal-halo{fill:none;stroke:#f3e4c388;stroke-width:1.9;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.map-route-goal{fill:none;stroke:#573b22;stroke-width:1.05;stroke-linecap:round;stroke-dasharray:1.4 3.8;opacity:.68;vector-effect:non-scaling-stroke}
+.map-route-arrow{fill:none;stroke:#573b22;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round;opacity:.72;vector-effect:non-scaling-stroke}
+.map-cp-ground{fill:#c7a56e66;stroke:#5c422744;stroke-width:.45}
+.map-cp-hill{fill:#cfb38099;stroke:#594024;stroke-width:.68;stroke-linecap:round}
+.map-cp-barrow{fill:#b79c73;stroke:#26180d;stroke-width:.75;stroke-linejoin:round}
+.map-cp-stone{fill:#c8bda8;stroke:#26180d;stroke-width:.75;stroke-linejoin:round}
+.map-cp-wall{fill:#e4cca0;stroke:#26180d;stroke-width:.75;stroke-linejoin:round}
+.map-cp-wall-alt{fill:#d5b784;stroke:#26180d;stroke-width:.7;stroke-linejoin:round}
+.map-cp-roof{fill:#94643b;stroke:#26180d;stroke-width:.8;stroke-linejoin:round}
+.map-cp-roof-alt{fill:#ad7d4f;stroke:#26180d;stroke-width:.72;stroke-linejoin:round}
+.map-cp-palisade{fill:none;stroke:#4a3019;stroke-width:.75;stroke-linecap:round;stroke-linejoin:round}
+.map-cp-gate{fill:none;stroke:#26180d;stroke-width:.7;stroke-linecap:round}
+.map-cp-door{fill:#3b2413;stroke:none}
+.map-cp-smoke{fill:none;stroke:#5c4a38;stroke-width:.6;stroke-linecap:round;opacity:.7}
+.map-cp-tree{fill:#9e8954;stroke:#26180d;stroke-width:.55}
+.map-cp-flagpole{fill:none;stroke:#26180d;stroke-width:.72;stroke-linecap:round}
+.map-cp-pennant{fill:#9e2a24;stroke:#26180d;stroke-width:.55;stroke-linejoin:round}
+.map-cp-pulse{fill:none;stroke:#9e2a24;stroke-width:.95;stroke-dasharray:2.4 2;transform-box:fill-box;transform-origin:center;animation:mapCpPulse 2.8s ease-out infinite}
 @keyframes mapCpPulse{
- 0%{opacity:.78;transform:scale(.82)}
- 100%{opacity:0;transform:scale(1.85)}
+ 0%{opacity:.72;transform:scale(.88)}
+ 100%{opacity:0;transform:scale(1.62)}
 }
-.map-cp.is-selected .map-cp-shape{stroke:#ffffff;stroke-width:1.8;filter:drop-shadow(0 0 5px #f7dc9be6)}
+.map-cp.is-selected .map-cp-art{filter:drop-shadow(0 0 4.5px #f7dc9bf0) drop-shadow(0 0 1.5px #26180d)}
 .map-cp-lbl{
- fill:#23180e;font-family:var(--serif);font-size:8.4px;font-weight:700;letter-spacing:.015em;
- paint-order:stroke;stroke:#f4e8ceee;stroke-width:2.6px;stroke-linejoin:round;pointer-events:none;
+ fill:#23160b;font-family:var(--serif);font-size:6.9px;font-weight:700;letter-spacing:.075em;
+ paint-order:stroke;stroke:#f2e2c2f0;stroke-width:2.4px;stroke-linejoin:round;pointer-events:none;
 }
-.map-cp.is-current .map-cp-lbl{fill:#6e1813}
+.map-cp.is-current .map-cp-lbl{fill:#3a170e}
 .map-cp-status{
  display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;
  font-size:11.5px;font-weight:700;margin-bottom:8px;
 }
 .map-cp-status.is-done{background:#246a4926;color:#1e6242}
 .map-cp-status.is-current{background:#9e2a2426;color:#8c221d}
+.map-cp-status.is-target{background:#6d539e26;color:#5a408c}
 [data-theme=dark] .map-cp-status.is-done{color:#78dba9}
 [data-theme=dark] .map-cp-status.is-current{color:#f49992}
+[data-theme=dark] .map-cp-status.is-target{color:#c9b2f5}
 .cp-landmarks{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 10px}
 .cp-landmark-chip{
  font-size:11.5px;line-height:1.25;padding:3px 8px;border-radius:7px;

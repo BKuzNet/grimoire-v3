@@ -1,7 +1,7 @@
 // Legacy controls retain their canonical filter values. Translate presentation only.
 const pairs=`Гримуар|Grimoire
 Гримуар Странного Волшебника|Grimoire of the Weird Wizard
-Гримуар Странного Волшебника 3.9.2|Grimoire of the Weird Wizard 3.9.2
+Гримуар Странного Волшебника 3.9.3|Grimoire of the Weird Wizard 3.9.3
 Путь|Journey
 Ловушки D&D|D&D traps
 Мир|World
