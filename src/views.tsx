@@ -200,6 +200,7 @@ function ReferenceScreen() {
        <button type="button" id="mapSearchBtn" aria-label="Найти место на карте" title="Найти место на карте">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
        </button>
+       <button type="button" id="mapJourneyBtn" aria-pressed="true" title="Путь отряда">Путь</button>
        <button type="button" id="mapHintsBtn" aria-pressed="false">Места</button>
        <button type="button" id="mapZoomOut" aria-label="Уменьшить карту">−</button>
        <button type="button" id="mapZoomIn" aria-label="Увеличить карту">+</button>
@@ -555,7 +556,7 @@ function InfoDialog({packages}:{packages:React.ReactNode}) {
  <div className="dialog-content form-stack">
   <div>
    <div className="eyebrow">Офлайн-справочник игрока</div>
-   <h2 style={{"marginBottom": "6px"}}>Гримуар Странного Волшебника 3.9.0</h2>
+   <h2 style={{"marginBottom": "6px"}}>Гримуар Странного Волшебника 3.9.1</h2>
    <p id="aboutCoverage" className="tiny muted" style={{"margin": "0"}}></p>
   </div>
   {packages}

@@ -364,6 +364,10 @@ body.mast-hidden .mast{transform:translateY(-102%)}
  box-shadow:0 3px 10px #00000055;display:inline-flex;align-items:center;justify-content:center;
 }
 .map-float-bar button[aria-pressed=true]{background:var(--accent);border-color:var(--brass);color:#fff}
+@media(max-width:419px){
+ .map-float-bar{gap:4px;right:8px;bottom:8px;max-width:calc(100% - 16px)}
+ .map-float-bar button{min-width:32px;padding:5px 7px;font-size:11.5px}
+}
 .map-stage:active{cursor:grabbing}
 .map-render-canvas{
  position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;
@@ -390,6 +394,35 @@ body.mast-hidden .mast{transform:translateY(-102%)}
  0%,100%{stroke-opacity:1;fill-opacity:.32}
  50%{stroke-opacity:.7;fill-opacity:.52}
 }
+/* Campaign Journey Layer (Checkpoints & Route on Map) */
+.map-hotspots.hide-journey .map-journey-layer{display:none}
+.map-route-shadow{fill:none;stroke:#101722aa;stroke-width:3.6;stroke-linecap:round;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
+.map-route-done{fill:none;stroke:#f0c46c;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
+.map-route-goal{fill:none;stroke:#f0c46cb8;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:3 5;vector-effect:non-scaling-stroke}
+.map-cp-halo{fill:#1017229e;stroke:none}
+.map-cp.is-done .map-cp-pin{fill:#246a49;stroke:#f3d999;stroke-width:1.6}
+.map-cp.is-current .map-cp-pin{fill:#c8861c;stroke:#fff6dc;stroke-width:1.8}
+.map-cp-pulse{fill:none;stroke:#f7dc9b;stroke-width:1.6;transform-box:fill-box;transform-origin:center;animation:mapCpPulse 2.1s ease-out infinite}
+@keyframes mapCpPulse{
+ 0%{opacity:.95;transform:scale(.75)}
+ 100%{opacity:0;transform:scale(1.65)}
+}
+.map-cp.is-selected .map-cp-pin{stroke:#ffffff;stroke-width:2.3;filter:drop-shadow(0 0 6px #f7dc9be6)}
+.map-cp-num{fill:#fff;font-family:var(--sans);font-size:8.6px;font-weight:800;pointer-events:none}
+.map-cp-pill{fill:#101722d9;stroke:#e0bd7f99;stroke-width:.8}
+.map-cp.is-current .map-cp-pill{stroke:#f7dc9b}
+.map-cp-lbl{fill:#f3efe5;font-family:var(--sans);font-size:7.6px;font-weight:700;letter-spacing:.01em;pointer-events:none}
+.map-cp-status{
+ display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;
+ font-size:11.5px;font-weight:700;margin-bottom:8px;
+}
+.map-cp-status.is-done{background:#246a4926;color:#1e6242}
+.map-cp-status.is-current{background:#c8861c29;color:#99610b}
+[data-theme=dark] .map-cp-status.is-done{color:#78dba9}
+[data-theme=dark] .map-cp-status.is-current{color:#f2c977}
+.map-cp-list{margin:9px 0 0;padding-left:18px;display:grid;gap:5px;font-size:13.5px;line-height:1.45;color:var(--ink)}
+.map-search-item.is-checkpoint{background:color-mix(in srgb,var(--accent-soft) 55%,transparent)}
+.map-search-item.is-checkpoint small{color:var(--accent);font-weight:600}
 /* Non-modal Yandex-Maps-style Bottom Sheet & Quick Search over live map */
 .map-loc-sheet{
  position:absolute;left:0;right:0;bottom:0;z-index:9;

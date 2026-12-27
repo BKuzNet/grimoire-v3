@@ -1,5 +1,14 @@
 import { esc } from './constants'
-import { MAP_LOCATIONS, MAP_VIEWBOX_H, MAP_VIEWBOX_W, type MapLocation } from './mapLocations'
+import {
+  CAMPAIGN_CHECKPOINTS,
+  CAMPAIGN_ROUTE_DONE_PATH,
+  CAMPAIGN_ROUTE_GOAL_PATH,
+  MAP_LOCATIONS,
+  MAP_VIEWBOX_H,
+  MAP_VIEWBOX_W,
+  type CampaignCheckpoint,
+  type MapLocation
+} from './mapLocations'
 
 interface Point {
   x: number
@@ -30,6 +39,7 @@ interface MapState {
   moved: boolean
   selectedId: string
   showHints: boolean
+  showJourney: boolean
 }
 
 function normLoc(s: string): string {
@@ -40,7 +50,7 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
   const mapState: MapState = {
     scale: 1, minScale: 0.1, maxScale: 2.6, x: 0, y: 0, ready: false,
     pointers: new Map(), startDist: 0, startScale: 1, startMid: null, lastSingle: null,
-    downPt: null, moved: false, selectedId: '', showHints: false
+    downPt: null, moved: false, selectedId: '', showHints: false, showJourney: true
   }
 
   let tiles: MapTile[] = []
@@ -220,17 +230,46 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
       svg.dataset.built = '1'
       svg.setAttribute('preserveAspectRatio', 'none')
       svg.setAttribute('viewBox', `0 0 ${MAP_VIEWBOX_W} ${MAP_VIEWBOX_H}`)
-      svg.innerHTML = MAP_LOCATIONS.map(loc =>
+      const zonesHtml = MAP_LOCATIONS.map(loc =>
         `<ellipse class="map-zone" data-map-loc="${esc(loc.id)}" cx="${loc.cx}" cy="${loc.cy}" rx="${loc.rx}" ry="${loc.ry}" role="button" aria-label="${esc(loc.name)}"><title>${esc(loc.name)}</title></ellipse>`
       ).join('')
+      const cpsHtml = CAMPAIGN_CHECKPOINTS.map(cp => {
+        const isCurrent = cp.status === 'current'
+        const lblW = Math.max(46, Math.round(cp.shortLabel.length * 4.9 + 12))
+        const lblX = cp.cx - lblW / 2
+        const lblY = cp.cy + 11.5
+        return `<g class="map-cp is-${cp.status}" data-map-cp="${esc(cp.id)}" role="button" aria-label="${esc(cp.name)}">
+          <title>${esc(cp.name)} · ${esc(cp.statusLabel)}</title>
+          ${isCurrent ? `<circle class="map-cp-pulse" cx="${cp.cx}" cy="${cp.cy}" r="11.5"/>` : ''}
+          <circle class="map-cp-halo" cx="${cp.cx}" cy="${cp.cy}" r="10.2"/>
+          <circle class="map-cp-pin" cx="${cp.cx}" cy="${cp.cy}" r="7.4"/>
+          <text class="map-cp-num" x="${cp.cx}" y="${cp.cy + 3.1}" text-anchor="middle">${cp.order}</text>
+          <rect class="map-cp-pill" x="${lblX.toFixed(1)}" y="${lblY.toFixed(1)}" width="${lblW}" height="12.5" rx="6.2"/>
+          <text class="map-cp-lbl" x="${cp.cx}" y="${(lblY + 9.0).toFixed(1)}" text-anchor="middle">${esc(cp.shortLabel)}</text>
+        </g>`
+      }).join('')
+      svg.innerHTML = zonesHtml + `<g class="map-journey-layer" id="mapJourneyLayer">
+        <path class="map-route-shadow" d="${CAMPAIGN_ROUTE_DONE_PATH}"/>
+        <path class="map-route-done" d="${CAMPAIGN_ROUTE_DONE_PATH}"/>
+        <path class="map-route-goal" d="${CAMPAIGN_ROUTE_GOAL_PATH}"/>
+        ${cpsHtml}
+      </g>`
     }
     svg.classList.toggle('show-hints', mapState.showHints)
+    svg.classList.toggle('hide-journey', !mapState.showJourney)
     for (const el of svg.querySelectorAll<SVGElement>('.map-zone')) {
       el.classList.toggle('is-selected', el.dataset.mapLoc === mapState.selectedId)
     }
+    for (const el of svg.querySelectorAll<SVGElement>('.map-cp')) {
+      el.classList.toggle('is-selected', el.dataset.mapCp === mapState.selectedId)
+    }
   }
 
-  function focusLocation(loc: MapLocation): void {
+  function findPointById(id: string): MapLocation | CampaignCheckpoint | undefined {
+    return CAMPAIGN_CHECKPOINTS.find(x => x.id === id) || MAP_LOCATIONS.find(x => x.id === id)
+  }
+
+  function focusLocation(loc: { cx: number; cy: number }): void {
     const stage = getEl('mapStage')
     const img = getEl('mapImg') as HTMLImageElement | null
     if (!stage || !img || !img.naturalWidth) return
@@ -243,7 +282,7 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     animateTo(tx, ty, targetScale)
   }
 
-  function ensureLocationVisible(loc: MapLocation): void {
+  function ensureLocationVisible(loc: { cx: number; cy: number }): void {
     const stage = getEl('mapStage')
     const img = getEl('mapImg') as HTMLImageElement | null
     if (!stage || !img || !img.naturalWidth || !mapState.ready) return
@@ -284,26 +323,40 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     const list = getEl('mapSearchList')
     if (!list) return
     const q = normLoc(query)
-    const ranked = MAP_LOCATIONS.map(loc => {
-      if (!q) return { loc, score: 1 }
+    const cpEntries = CAMPAIGN_CHECKPOINTS.map(cp => {
+      if (!q) return { id: cp.id, name: cp.name, kind: cp.kind, isCp: true, score: 10 - cp.order }
+      const n = normLoc(cp.name + ' ' + cp.shortLabel)
+      const k = normLoc(cp.kind + ' ' + cp.statusLabel + ' путь чекпоинт отряд')
+      const d = normLoc(cp.description + ' ' + cp.highlights.join(' ') + ' ' + cp.npcs + ' ' + cp.mapNote)
+      if (n.startsWith(q)) return { id: cp.id, name: cp.name, kind: cp.kind, isCp: true, score: 6 }
+      if (n.includes(q)) return { id: cp.id, name: cp.name, kind: cp.kind, isCp: true, score: 5 }
+      if (k.includes(q)) return { id: cp.id, name: cp.name, kind: cp.kind, isCp: true, score: 3 }
+      if (d.includes(q)) return { id: cp.id, name: cp.name, kind: cp.kind, isCp: true, score: 2 }
+      return { id: cp.id, name: cp.name, kind: cp.kind, isCp: true, score: 0 }
+    })
+    const locEntries = MAP_LOCATIONS.map(loc => {
+      if (!q) return { id: loc.id, name: loc.name, kind: loc.kind, isCp: false, score: 1 }
       const n = normLoc(loc.name)
       const k = normLoc(loc.kind)
       const d = normLoc(loc.description + ' ' + loc.mapNote)
-      if (n.startsWith(q)) return { loc, score: 4 }
-      if (n.includes(q)) return { loc, score: 3 }
-      if (k.includes(q)) return { loc, score: 2 }
-      if (d.includes(q)) return { loc, score: 1 }
-      return { loc, score: 0 }
-    }).filter(r => r.score > 0).sort((a, b) => b.score - a.score || a.loc.name.localeCompare(b.loc.name, 'ru'))
+      if (n.startsWith(q)) return { id: loc.id, name: loc.name, kind: loc.kind, isCp: false, score: 4 }
+      if (n.includes(q)) return { id: loc.id, name: loc.name, kind: loc.kind, isCp: false, score: 3 }
+      if (k.includes(q)) return { id: loc.id, name: loc.name, kind: loc.kind, isCp: false, score: 2 }
+      if (d.includes(q)) return { id: loc.id, name: loc.name, kind: loc.kind, isCp: false, score: 1 }
+      return { id: loc.id, name: loc.name, kind: loc.kind, isCp: false, score: 0 }
+    })
+    const ranked = [...cpEntries, ...locEntries]
+      .filter(r => r.score > 0)
+      .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'ru'))
 
     if (!ranked.length) {
       list.innerHTML = `<div class="map-search-empty">Место не найдено</div>`
       return
     }
-    list.innerHTML = ranked.map(({ loc }) => `
-      <button type="button" class="map-search-item" data-map-pick="${esc(loc.id)}" role="option">
-        <strong>${esc(loc.name)}</strong>
-        <small>${esc(loc.kind)}</small>
+    list.innerHTML = ranked.map(item => `
+      <button type="button" class="map-search-item${item.isCp ? ' is-checkpoint' : ''}" data-map-pick="${esc(item.id)}" role="option">
+        <strong>${esc(item.name)}</strong>
+        <small>${esc(item.kind)}</small>
       </button>`).join('')
   }
 
@@ -329,7 +382,8 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     const titleEl = getEl('mapLocTitle')
     const bodyEl = getEl('mapLocBody')
     const focusBtn = getEl('mapLocFocusBtn')
-    const loc = MAP_LOCATIONS.find(x => x.id === mapState.selectedId)
+    const cp = CAMPAIGN_CHECKPOINTS.find(x => x.id === mapState.selectedId)
+    const loc = cp || MAP_LOCATIONS.find(x => x.id === mapState.selectedId)
 
     if (!loc || !openSheet) {
       if (sheet) {
@@ -345,9 +399,18 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     if (kindEl) kindEl.textContent = loc.kind
     if (titleEl) titleEl.textContent = loc.name
     if (bodyEl) {
-      bodyEl.innerHTML = `
-       <div class="detail-prose"><p>${esc(loc.description)}</p></div>
-       <div class="map-loc-callout"><strong>На карте:</strong> ${esc(loc.mapNote)}</div>`
+      if (cp) {
+        bodyEl.innerHTML = `
+         <div class="map-cp-status is-${cp.status}">${esc(cp.statusLabel)}</div>
+         <div class="detail-prose"><p>${esc(cp.description)}</p></div>
+         <ul class="map-cp-list">${cp.highlights.map(h => `<li>${esc(h)}</li>`).join('')}</ul>
+         <div class="map-loc-callout"><strong>Ключевые NPC:</strong> ${esc(cp.npcs)}</div>
+         <div class="map-loc-callout"><strong>На карте:</strong> ${esc(cp.mapNote)}</div>`
+      } else {
+        bodyEl.innerHTML = `
+         <div class="detail-prose"><p>${esc(loc.description)}</p></div>
+         <div class="map-loc-callout"><strong>На карте:</strong> ${esc(loc.mapNote)}</div>`
+      }
       bodyEl.scrollTop = 0
     }
     if (focusBtn) {
@@ -363,11 +426,17 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
   }
 
   function selectLocation(id: string, openSheet = true, autoFocus = false): void {
+    const isCp = CAMPAIGN_CHECKPOINTS.some(x => x.id === id)
+    if (isCp && !mapState.showJourney) {
+      mapState.showJourney = true
+      const jBtn = getEl('mapJourneyBtn')
+      if (jBtn) jBtn.setAttribute('aria-pressed', 'true')
+    }
     mapState.selectedId = id
     syncHotspotsLayer()
     renderLocationSheet(openSheet)
     if (id && openSheet) {
-      const loc = MAP_LOCATIONS.find(x => x.id === id)
+      const loc = findPointById(id)
       if (loc) {
         if (autoFocus) focusLocation(loc)
         else ensureLocationVisible(loc)
@@ -375,7 +444,7 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     }
   }
 
-  function findLocationAtClientPoint(clientX: number, clientY: number): MapLocation | null {
+  function findLocationAtClientPoint(clientX: number, clientY: number): { id: string } | null {
     const stage = getEl('mapStage')
     const img = getEl('mapImg') as HTMLImageElement | null
     if (!stage || !img || !img.naturalWidth || !mapState.ready) return null
@@ -385,6 +454,20 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     const vx = (imgX / img.naturalWidth) * MAP_VIEWBOX_W
     const vy = (imgY / img.naturalHeight) * MAP_VIEWBOX_H
     if (vx < 0 || vx > MAP_VIEWBOX_W || vy < 0 || vy > MAP_VIEWBOX_H) return null
+
+    if (mapState.showJourney) {
+      let bestCp: CampaignCheckpoint | null = null
+      let bestDist2 = Infinity
+      const hitR = 18
+      for (const cp of CAMPAIGN_CHECKPOINTS) {
+        const d2 = (vx - cp.cx) ** 2 + (vy - cp.cy) ** 2
+        if (d2 <= hitR * hitR && d2 < bestDist2) {
+          bestDist2 = d2
+          bestCp = cp
+        }
+      }
+      if (bestCp) return bestCp
+    }
 
     let bestHit: MapLocation | null = null
     let bestArea = Infinity
@@ -651,11 +734,23 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     const zoomIn = getEl('mapZoomIn')
     const zoomOut = getEl('mapZoomOut')
     const zoomReset = getEl('mapZoomReset')
+    const journeyBtn = getEl('mapJourneyBtn')
     const hintsBtn = getEl('mapHintsBtn')
     const fullBtn = getEl('mapFullBtn')
     if (zoomIn) zoomIn.onclick = () => zoomMapBy(1.35)
     if (zoomOut) zoomOut.onclick = () => zoomMapBy(0.74)
     if (zoomReset) zoomReset.onclick = resetMapView
+    if (journeyBtn) {
+      journeyBtn.onclick = () => {
+        mapState.showJourney = !mapState.showJourney
+        journeyBtn.setAttribute('aria-pressed', String(mapState.showJourney))
+        if (!mapState.showJourney && CAMPAIGN_CHECKPOINTS.some(x => x.id === mapState.selectedId)) {
+          selectLocation('', false)
+        } else {
+          syncHotspotsLayer()
+        }
+      }
+    }
     if (hintsBtn) {
       hintsBtn.onclick = () => {
         mapState.showHints = !mapState.showHints
