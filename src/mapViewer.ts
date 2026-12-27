@@ -46,7 +46,12 @@ function normLoc(s: string): string {
   return s.toLowerCase().replace(/ё/g, 'е').trim()
 }
 
-export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMapUrl: () => string) {
+export function createMapViewer(
+  getEl: (id: string) => HTMLElement | null,
+  getMapUrl: () => string,
+  formatRich?: (text: string) => string
+) {
+  const fmt = (text: string) => (formatRich ? formatRich(text) : esc(text))
   const mapState: MapState = {
     scale: 1, minScale: 0.1, maxScale: 2.6, x: 0, y: 0, ready: false,
     pointers: new Map(), startDist: 0, startScale: 1, startMid: null, lastSingle: null,
@@ -235,23 +240,24 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
       ).join('')
       const cpsHtml = CAMPAIGN_CHECKPOINTS.map(cp => {
         const isCurrent = cp.status === 'current'
-        const lblW = Math.max(46, Math.round(cp.shortLabel.length * 4.9 + 12))
-        const lblX = cp.cx - lblW / 2
-        const lblY = cp.cy + 11.5
+        const lblY = cp.labelPos === 'top' ? cp.cy - 9.5 : cp.cy + 14.5
+        // Cartographic compass-diamond marker (done) and crimson wax star-diamond (current)
+        const markerShape = isCurrent
+          ? `<circle class="map-cp-pulse" cx="${cp.cx}" cy="${cp.cy}" r="8.2"/>
+             <path class="map-cp-shape" d="M ${cp.cx} ${cp.cy - 6.8} L ${cp.cx + 2.2} ${cp.cy - 2.2} L ${cp.cx + 6.8} ${cp.cy} L ${cp.cx + 2.2} ${cp.cy + 2.2} L ${cp.cx} ${cp.cy + 6.8} L ${cp.cx - 2.2} ${cp.cy + 2.2} L ${cp.cx - 6.8} ${cp.cy} L ${cp.cx - 2.2} ${cp.cy - 2.2} Z"/>
+             <circle class="map-cp-core" cx="${cp.cx}" cy="${cp.cy}" r="1.7"/>`
+          : `<polygon class="map-cp-shape" points="${cp.cx},${cp.cy - 5.4} ${cp.cx + 5.4},${cp.cy} ${cp.cx},${cp.cy + 5.4} ${cp.cx - 5.4},${cp.cy}"/>
+             <circle class="map-cp-core" cx="${cp.cx}" cy="${cp.cy}" r="1.4"/>`
         return `<g class="map-cp is-${cp.status}" data-map-cp="${esc(cp.id)}" role="button" aria-label="${esc(cp.name)}">
           <title>${esc(cp.name)} · ${esc(cp.statusLabel)}</title>
-          ${isCurrent ? `<circle class="map-cp-pulse" cx="${cp.cx}" cy="${cp.cy}" r="11.5"/>` : ''}
-          <circle class="map-cp-halo" cx="${cp.cx}" cy="${cp.cy}" r="10.2"/>
-          <circle class="map-cp-pin" cx="${cp.cx}" cy="${cp.cy}" r="7.4"/>
-          <text class="map-cp-num" x="${cp.cx}" y="${cp.cy + 3.1}" text-anchor="middle">${cp.order}</text>
-          <rect class="map-cp-pill" x="${lblX.toFixed(1)}" y="${lblY.toFixed(1)}" width="${lblW}" height="12.5" rx="6.2"/>
-          <text class="map-cp-lbl" x="${cp.cx}" y="${(lblY + 9.0).toFixed(1)}" text-anchor="middle">${esc(cp.shortLabel)}</text>
+          ${markerShape}
+          <text class="map-cp-lbl" x="${cp.cx}" y="${lblY.toFixed(1)}" text-anchor="middle">${esc(cp.shortLabel)}</text>
         </g>`
       }).join('')
       svg.innerHTML = zonesHtml + `<g class="map-journey-layer" id="mapJourneyLayer">
-        <path class="map-route-shadow" d="${CAMPAIGN_ROUTE_DONE_PATH}"/>
-        <path class="map-route-done" d="${CAMPAIGN_ROUTE_DONE_PATH}"/>
         <path class="map-route-goal" d="${CAMPAIGN_ROUTE_GOAL_PATH}"/>
+        <path class="map-route-glow" d="${CAMPAIGN_ROUTE_DONE_PATH}"/>
+        <path class="map-route-done" d="${CAMPAIGN_ROUTE_DONE_PATH}"/>
         ${cpsHtml}
       </g>`
     }
@@ -327,7 +333,17 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
       if (!q) return { id: cp.id, name: cp.name, kind: cp.kind, isCp: true, score: 10 - cp.order }
       const n = normLoc(cp.name + ' ' + cp.shortLabel)
       const k = normLoc(cp.kind + ' ' + cp.statusLabel + ' путь чекпоинт отряд')
-      const d = normLoc(cp.description + ' ' + cp.highlights.join(' ') + ' ' + cp.npcs + ' ' + cp.mapNote)
+      const d = normLoc([
+        cp.description,
+        ...cp.landmarks,
+        ...cp.tasks.map(t => t.text),
+        ...cp.chronicle,
+        ...cp.npcs.map(n => n.name + ' ' + n.role),
+        ...cp.loot,
+        ...cp.mysteries,
+        cp.deitiesNote,
+        cp.mapNote
+      ].join(' '))
       if (n.startsWith(q)) return { id: cp.id, name: cp.name, kind: cp.kind, isCp: true, score: 6 }
       if (n.includes(q)) return { id: cp.id, name: cp.name, kind: cp.kind, isCp: true, score: 5 }
       if (k.includes(q)) return { id: cp.id, name: cp.name, kind: cp.kind, isCp: true, score: 3 }
@@ -400,12 +416,54 @@ export function createMapViewer(getEl: (id: string) => HTMLElement | null, getMa
     if (titleEl) titleEl.textContent = loc.name
     if (bodyEl) {
       if (cp) {
+        const idx = CAMPAIGN_CHECKPOINTS.findIndex(x => x.id === cp.id)
+        const prevCp = idx > 0 ? CAMPAIGN_CHECKPOINTS[idx - 1] : null
+        const nextCp = idx >= 0 && idx < CAMPAIGN_CHECKPOINTS.length - 1 ? CAMPAIGN_CHECKPOINTS[idx + 1] : null
+        const navHtml = (prevCp || nextCp)
+          ? `<div class="cp-nav-row">
+              ${prevCp ? `<button type="button" class="cp-nav-btn" data-cp-jump="${esc(prevCp.id)}">← ${esc(prevCp.shortLabel)}</button>` : '<span></span>'}
+              ${nextCp ? `<button type="button" class="cp-nav-btn" data-cp-jump="${esc(nextCp.id)}">${esc(nextCp.shortLabel)} →</button>` : '<span></span>'}
+            </div>`
+          : ''
         bodyEl.innerHTML = `
          <div class="map-cp-status is-${cp.status}">${esc(cp.statusLabel)}</div>
-         <div class="detail-prose"><p>${esc(cp.description)}</p></div>
-         <ul class="map-cp-list">${cp.highlights.map(h => `<li>${esc(h)}</li>`).join('')}</ul>
-         <div class="map-loc-callout"><strong>Ключевые NPC:</strong> ${esc(cp.npcs)}</div>
-         <div class="map-loc-callout"><strong>На карте:</strong> ${esc(cp.mapNote)}</div>`
+         <div class="detail-prose"><p>${fmt(cp.description)}</p></div>
+         <div class="cp-landmarks">${cp.landmarks.map(l => `<span class="cp-landmark-chip">${esc(l)}</span>`).join('')}</div>
+         <div class="cp-block-title">${esc(cp.tasksTitle)}</div>
+         <ul class="cp-tasks">${cp.tasks.map(t => `<li class="${t.done ? 'is-done' : 'is-open'}"><span class="cp-task-mark" aria-hidden="true">${t.done ? '✓' : '●'}</span><span>${fmt(t.text)}</span></li>`).join('')}</ul>
+         <details class="cp-acc">
+          <summary><span>Хроника событий</span><span class="cp-acc-cnt">${cp.chronicle.length}</span></summary>
+          <ol class="cp-chronicle">${cp.chronicle.map(step => `<li>${fmt(step)}</li>`).join('')}</ol>
+         </details>
+         <details class="cp-acc">
+          <summary><span>Жители и NPC</span><span class="cp-acc-cnt">${cp.npcs.length}</span></summary>
+          <div class="cp-npc-list">${cp.npcs.map(n => `
+           <div class="cp-npc-row">
+            <div class="cp-npc-head"><strong>${esc(n.name)}</strong><span class="cp-npc-tag is-${n.state}">${esc(n.stateLabel)}</span></div>
+            <p>${fmt(n.role)}</p>
+           </div>`).join('')}</div>
+         </details>
+         <details class="cp-acc">
+          <summary><span>Трофеи, награды и эффекты</span><span class="cp-acc-cnt">${cp.loot.length}</span></summary>
+          <ul class="map-cp-list">${cp.loot.map(item => `<li>${fmt(item)}</li>`).join('')}</ul>
+         </details>
+         <details class="cp-acc">
+          <summary><span>Открытые загадки и хвосты</span><span class="cp-acc-cnt">${cp.mysteries.length}</span></summary>
+          <ul class="map-cp-list">${cp.mysteries.map(m => `<li>${fmt(m)}</li>`).join('')}</ul>
+         </details>
+         <details class="cp-acc">
+          <summary><span>Боги, культы и памятные моменты</span></summary>
+          <p class="cp-deities-note">${fmt(cp.deitiesNote)}</p>
+          <ul class="cp-quotes">${cp.quotes.map(q => `<li>${esc(q)}</li>`).join('')}</ul>
+         </details>
+         <div class="map-loc-callout"><strong>На карте:</strong> ${esc(cp.mapNote)}</div>
+         ${navHtml}`
+        for (const btn of bodyEl.querySelectorAll<HTMLButtonElement>('[data-cp-jump]')) {
+          btn.onclick = () => {
+            const targetId = btn.dataset.cpJump || ''
+            if (targetId) selectLocation(targetId, true, true)
+          }
+        }
       } else {
         bodyEl.innerHTML = `
          <div class="detail-prose"><p>${esc(loc.description)}</p></div>
